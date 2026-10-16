@@ -280,10 +280,30 @@ body {
 /* --------------------------------------------------------------- footer */
 
 .mp-footer {
-  background: var(--mp-surface);
+  background: #323d61;
   border-top: 1px solid var(--mp-border);
   padding: 2rem 1.5rem;
-  color: var(--mp-text);
+  color: #ffffff;
+}
+
+.mp-footer .content {
+  color: #ffffff;
+}
+
+.mp-footer .content strong {
+  color: inherit;
+}
+
+.mp-footer a {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.mp-footer a:hover {
+  color: var(--mp-primary);
+}
+
+.mp-footer .has-text-grey {
+  color: rgba(255, 255, 255, 0.7) !important;
 }
 
 .mp-footer-links {
@@ -291,14 +311,6 @@ body {
   gap: 1.25rem;
   justify-content: center;
   flex-wrap: wrap;
-}
-
-.mp-footer-link {
-  color: var(--mp-muted);
-}
-
-.mp-footer-link:hover {
-  color: var(--mp-primary);
 }
 
 /* ------------------------------------------------------------ dropdowns */

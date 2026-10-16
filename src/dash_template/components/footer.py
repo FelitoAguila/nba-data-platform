@@ -12,7 +12,7 @@ from .. import config
 def footer() -> html.Footer:
     year = date.today().year
     links = [
-        html.A(name, href=href, target="_blank", className="mp-footer-link")
+        html.A(name, href=href, target="_blank")
         for name, href in config.FOOTER_LINKS
     ]
 
