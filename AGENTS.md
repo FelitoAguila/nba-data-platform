@@ -56,20 +56,21 @@ src/dash_template/
 ├── __init__.py          # main() -> lazy import of app.main
 ├── __main__.py          # python -m dash_template
 ├── app.py               # create_app(): Dash instance, external CSS, register layout+callbacks, run()
-├── config.py            # APP_* branding, theme tokens, NAV_LINKS, ABOUT_MENU, FEATURES, FOOTER_LINKS
+├── config.py            # APP_* branding, theme tokens, NAV_LINKS, ABOUT_MENU, DASHBOARD_NAV, FOOTER_LINKS
 ├── utils.py             # is_active(href, path) helper
 ├── components/
 │   ├── bulma.py         # Bulma primitives: container, columns/column, card*, hero, notification, level...
 │   ├── shell.py         # full-page shell: navbar + content + footer + dcc.Location/stores
 │   ├── navbar.py        # dark navy bar: brand/logo (→ home), Features link, About dropdown, theme toggle, burger
-│   ├── rail.py          # feature_rail(): icon rail + hover flyout (used by /features)
+│   ├── sidenav.py       # sidenav(): collapsible icon sidebar (hover/focus expand + tap toggle)
+│   ├── page_header.py   # page_header(): breadcrumb + icon/title/action row
 │   ├── footer.py
 │   ├── search.py        # hero_banner() (hero section without search bar)
-│   └── cards.py         # stat_card, feature_card, content_card, stat_grid
+│   └── cards.py         # stat_card, feature_card, dashboard_card, content_card, stat_grid
 ├── pages/
 │   ├── registry.py      # path -> (title, nav_key, layout); dynamic-route matching + normalize()
 │   ├── home.py          # hero + stat cards + feature card grid + sample Plotly chart
-│   ├── features.py      # /features: icon rail (hover flyout) + feature card grid
+│   ├── features.py      # /features: dashboard (sidebar + page header + card grid)
 │   ├── list.py          # generic filterable/sortable table (browse)
 │   ├── detail.py        # generic detail page (breadcrumb + cards), reads id from path
 │   ├── about.py         # markdown overview
@@ -78,6 +79,7 @@ src/dash_template/
 │   ├── __init__.py      # register_callbacks(app)
 │   ├── navigation.py    # pathname -> render page; mobile menu; document title
 │   ├── search.py        # browse table filtering; prefill
+│   ├── sidenav.py       # sidebar expand/collapse toggle (clientside)
 │   └── theme.py         # light/dark toggle with dcc.Store persistence (clientside)
 ├── data/placeholder.py  # neutral dummy rows (pandas) so the template runs immediately
 └── assets/
@@ -92,7 +94,7 @@ tests/
 - Dark navy (`#202536`) sticky top navbar: logo left, links right (Features, About dropdown, theme toggle), mobile burger.
 - No global sidebar in the shell — navigation lives in the navbar (Features link + About dropdown).
 - Large centered **hero** section on the home page (no search bar).
-- `/features`: page-local icon rail (hover flyout) + feature card grid.
+- `/features`: dashboard layout — collapsible icon sidebar (hover/focus expand), white page header (breadcrumbs + icon/title/Documentation button) and a responsive feature card grid on `#F3F3F3`.
 - Card grid + KPI/stat cards, chips/tags, notifications, breadcrumbs, MP-style tables.
 - Footer with links/copyright/licensing line.
 - Responsive layout via Bulma `columns` / `is-*` classes.
@@ -105,11 +107,12 @@ tests/
 3. Document title sync + `#features` smooth-scroll anchor (clientside).
 4. Browse table filtering (text/category/status/sort) + search-filter prefill.
 5. Light/dark theme toggle with `dcc.Store`/localStorage persistence (clientside).
+6. Features sidebar expand/collapse toggle (clientside; hover/focus handled in CSS).
 
 ## Conventions
 
 - Keep everything content-agnostic; use neutral labels/placeholder data.
-- Config-driven: add nav items in `config.NAV_LINKS` / `config.ABOUT_MENU` / `config.FEATURES`; add pages in `pages/registry.py`.
+- Config-driven: add nav items in `config.NAV_LINKS` / `config.ABOUT_MENU` / `config.DASHBOARD_NAV`; add pages in `pages/registry.py`.
 - Prefer the `components/bulma.py` helpers over raw Bulma class strings.
 - No comments in code unless necessary.
 - Don't add materials-science dependencies.

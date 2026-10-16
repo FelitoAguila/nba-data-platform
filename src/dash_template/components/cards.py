@@ -61,6 +61,22 @@ def feature_card(title: str, description: str, href: str = "#", *, icon: str | N
     )
 
 
+def dashboard_card(title: str, description: str, *, icon: str | None = None) -> html.Div:
+    icon_el = (
+        html.Span(html.I(className=icon), className="icon mp-dash-icon")
+        if icon
+        else None
+    )
+    return html.Div(
+        [
+            icon_el,
+            html.P(title, className="mp-dash-title"),
+            html.P(description, className="mp-dash-desc"),
+        ],
+        className="mp-dash-card",
+    )
+
+
 def content_card(title: str, children: Any, *, footer: Any = None) -> html.Div:
     body = [b.card_header([b.card_header_title(title)])]
     body.append(b.card_content(children))

@@ -8,6 +8,7 @@ from dash_template.app import create_app
 from dash_template.callbacks.search import apply_filters, build_search_href
 from dash_template.data import placeholder
 from dash_template.pages import registry
+from dash_template.pages import features
 from dash_template.utils import is_active
 
 
@@ -106,4 +107,41 @@ def test_build_search_href():
     assert build_search_href("  spaced term ") == "/browse?q=spaced%20term"
     assert build_search_href("") is None
     assert build_search_href(None) is None
+
+
+def _walk(node, classes, ids):
+    if isinstance(node, (list, tuple)):
+        for item in node:
+            _walk(item, classes, ids)
+        return
+    if isinstance(node, dict):
+        props = node.get("props", {})
+    elif hasattr(node, "to_plotly_json"):
+        props = node.to_plotly_json().get("props", {})
+    else:
+        return
+    class_name = props.get("className")
+    if class_name:
+        classes.extend(class_name.split())
+    if props.get("id"):
+        ids.add(props["id"])
+    _walk(props.get("children"), classes, ids)
+
+
+def test_features_dashboard_layout():
+    classes: list[str] = []
+    ids: set[str] = set()
+    _walk(features.layout(), classes, ids)
+
+    assert "mp-dashboard" in classes
+    assert "mp-dashboard-main" in classes
+    assert "mp-page-header" in classes
+    assert "mp-feature-grid" in classes
+    assert "mp-sidenav" in classes and "mp-sidenav" in ids
+    assert "mp-sidenav-toggle" in ids
+    assert classes.count("mp-dash-card") == 8
+
+
+def test_sidenav_callback_registered(app):
+    assert any("mp-sidenav" in key for key in app.callback_map)
 

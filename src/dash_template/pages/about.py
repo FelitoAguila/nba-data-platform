@@ -17,7 +17,8 @@ This template mirrors the general look and feel of the
 
 - a dark navy **top navbar** with brand, links, About dropdown and theme toggle
 - a large centered **hero** on the home page
-- a **`/features`** page with an icon rail and hover flyout
+- a **`/features`** page laid out as a dashboard: collapsible icon sidebar,
+  page header with breadcrumbs and a responsive feature card grid
 - **cards**, **tables**, **tags**, **breadcrumbs** and **notifications**
 - a themed, responsive layout built on [Bulma](https://bulma.io/)
 

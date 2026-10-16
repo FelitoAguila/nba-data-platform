@@ -39,13 +39,6 @@ class NavItem:
     external: bool = False
 
 
-@dataclass(frozen=True)
-class NavSection:
-    label: str
-    items: list[NavItem]
-    icon: str | None = None
-
-
 NAV_LINKS: list[NavItem] = [
     NavItem("Features", "/features"),
 ]
@@ -58,39 +51,24 @@ ABOUT_MENU: list[NavItem] = [
     NavItem("Contact", "mailto:feedback@example.com", "fa-solid fa-envelope", external=True),
 ]
 
-FEATURES: list[NavSection] = [
-    NavSection(
-        "Data",
-        [
-            NavItem("Browse tables", "/browse", "fa-solid fa-table-list"),
-            NavItem("Record detail", "/browse/record-001", "fa-solid fa-file-lines"),
-        ],
-        icon="fa-solid fa-database",
-    ),
-    NavSection(
-        "Analyze",
-        [
-            NavItem("Charts", "/", "fa-solid fa-chart-line"),
-            NavItem("Dashboards", "/", "fa-solid fa-gauge-high"),
-        ],
-        icon="fa-solid fa-chart-line",
-    ),
-    NavSection(
-        "Automate",
-        [
-            NavItem("Callbacks", "/features", "fa-solid fa-bolt"),
-            NavItem("Configuration", "/about", "fa-solid fa-sliders"),
-        ],
-        icon="fa-solid fa-gears",
-    ),
-    NavSection(
-        "Resources",
-        [
-            NavItem("Documentation", "https://dash.plotly.com/", "fa-solid fa-book", external=True),
-            NavItem("GitHub", "https://github.com/", "fa-brands fa-github", external=True),
-        ],
-        icon="fa-solid fa-book",
-    ),
+@dataclass(frozen=True)
+class SidebarItem:
+    label: str
+    icon: str
+    active: bool = False
+
+
+DASHBOARD_NAV: list[list[SidebarItem]] = [
+    [SidebarItem("Overview", "fa-solid fa-gauge-high", active=True)],
+    [
+        SidebarItem("Search", "fa-solid fa-magnifying-glass"),
+        SidebarItem("Data Explorer", "fa-solid fa-database"),
+    ],
+    [
+        SidebarItem("Visualizations", "fa-solid fa-chart-line"),
+        SidebarItem("Processing", "fa-solid fa-microchip"),
+    ],
+    [SidebarItem("Settings", "fa-solid fa-sliders")],
 ]
 
 FOOTER_LINKS: list[tuple[str, str]] = [

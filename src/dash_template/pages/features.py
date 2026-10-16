@@ -1,85 +1,73 @@
-"""Features page: generic capability overview with an icon rail."""
+"""Features page: scientific dashboard layout.
+
+Composes the shared navbar (from the shell) with a collapsible left sidebar, a
+breadcrumb/page header and a responsive grid of reusable feature cards.
+"""
 
 from __future__ import annotations
 
 from dash import html
 
 from .. import config
-from ..components import bulma as b
-from ..components.cards import feature_card
-from ..components.rail import feature_rail
+from ..components.cards import dashboard_card
+from ..components.page_header import page_header
+from ..components.sidenav import sidenav
+
+_DOCS_URL = "https://dash.plotly.com/"
 
 _CARDS = [
-    (
-        "Data tables",
-        "Filter, sort and search a generic dataset with a reusable table layout.",
-        "/browse",
-        "fa-solid fa-table-list",
-    ),
-    (
-        "Detail views",
-        "Dynamic routes render a detail page for any record id in the URL path.",
-        "/browse/record-001",
-        "fa-solid fa-file-lines",
-    ),
-    (
-        "Navigation shell",
-        "Dark navbar, About dropdown, icon rail and a footer.",
-        "/about",
-        "fa-solid fa-compass",
-    ),
-    (
-        "Theming",
-        "Light/dark toggle persisted to localStorage and driven by CSS variables.",
-        "/features",
-        "fa-solid fa-palette",
-    ),
-    (
-        "Reusable components",
-        "Bulma helpers for cards, levels, tags, messages and breadcrumbs.",
-        "/features",
-        "fa-solid fa-cubes",
-    ),
-    (
-        "Config-driven",
-        "Add nav entries and pages from config.py and pages/registry.py only.",
-        "/about",
-        "fa-solid fa-sliders",
-    ),
+    ("Data Explorer", "Explore datasets and inspect records.", "fa-solid fa-database"),
+    ("Analytics Dashboard", "Visualize metrics and discover trends.", "fa-solid fa-chart-line"),
+    ("Data Search", "Search and filter data using configurable criteria.", "fa-solid fa-magnifying-glass"),
+    ("Data Visualization", "Explore data through charts and interactive plots.", "fa-solid fa-chart-pie"),
+    ("Data Processing", "Discover data transformation and processing tools.", "fa-solid fa-microchip"),
+    ("API Explorer", "Inspect available endpoints and data resources.", "fa-solid fa-code"),
+    ("Reports", "Browse summaries and generated reports.", "fa-solid fa-file-lines"),
+    ("Settings", "Configure application preferences.", "fa-solid fa-sliders"),
 ]
 
 
-def _cards() -> html.Div:
-    return b.columns(
+def _documentation_button() -> html.A:
+    return html.A(
         [
-            b.column(
-                feature_card(title, description, href=href, icon=icon)
-            )
-            for title, description, href, icon in _CARDS
+            html.Span(html.I(className="fa-solid fa-book"), className="icon"),
+            html.Span("Documentation"),
         ],
-        multiline=True,
+        href=_DOCS_URL,
+        target="_blank",
+        rel="noopener",
+        className="mp-doc-button",
+    )
+
+
+def _card_grid() -> html.Div:
+    return html.Div(
+        [dashboard_card(title, description, icon=icon) for title, description, icon in _CARDS],
+        className="mp-feature-grid",
     )
 
 
 def layout() -> html.Div:
     return html.Div(
-        className="mp-features",
+        className="mp-dashboard",
         children=[
-            feature_rail(config.FEATURES),
+            sidenav(config.DASHBOARD_NAV),
             html.Div(
-                className="mp-features-content",
-                children=b.section(
-                    b.container(
-                        [
-                            b.title("Features", size=2),
-                            b.subtitle(
-                                "Hover an icon in the rail to reveal its options.",
-                                size=5,
-                            ),
-                            _cards(),
-                        ]
-                    )
-                ),
+                className="mp-dashboard-main",
+                children=[
+                    page_header(
+                        "Features",
+                        [("Home", "/"), ("Features", "/features")],
+                        action=_documentation_button(),
+                    ),
+                    html.Div(
+                        className="mp-dashboard-body",
+                        children=[
+                            html.H2("Explore Features", className="mp-section-title"),
+                            _card_grid(),
+                        ],
+                    ),
+                ],
             ),
         ],
     )

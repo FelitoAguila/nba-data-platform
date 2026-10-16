@@ -14,7 +14,8 @@ edit `config.py`, add a page module, and go.
 - Manual `dcc.Location` routing with callbacks (supports dynamic `/<section>/<id>`).
 - Reusable, dependency-light Bulma helpers (`components/bulma.py`).
 - Generic placeholder pages: dashboard, filterable list, detail, about and a 404.
-- Navbar navigation (Features link + About dropdown), mobile menu, `/features` icon rail.
+- Navbar navigation (Features link + About dropdown), mobile menu, and a `/features`
+  dashboard with a collapsible icon sidebar, page header and feature card grid.
 - Light/dark theme with `localStorage` persistence.
 
 ## Requirements
@@ -46,9 +47,9 @@ src/dash_template/
 ├── app.py            # create_app() factory + entry point
 ├── config.py         # branding, theme tokens, navigation
 ├── utils.py          # is_active() helper
-├── components/       # shell, navbar, rail, footer, search, cards, Bulma helpers
+├── components/       # shell, navbar, sidenav, page header, footer, search, cards, Bulma helpers
 ├── pages/            # page layouts + registry
-├── callbacks/        # navigation, search, theme
+├── callbacks/        # navigation, search, sidenav, theme
 ├── data/placeholder.py
 └── assets/           # theme.css + logo.svg
 tests/
