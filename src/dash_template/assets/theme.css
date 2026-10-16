@@ -7,6 +7,8 @@
   --mp-primary: hsl(171, 100%, 41%);
   --mp-primary-dark: hsl(171, 100%, 32%);
   --mp-accent: #1a5276;
+  --mp-nav-hover-text: #7a8499;
+  --mp-nav-hover-underline: #0f51b9;
   --mp-shadow: 0 2px 8px rgba(10, 20, 30, 0.08);
   --mp-navbar-height: 3.5rem;
 }
@@ -73,10 +75,38 @@ body {
   font-weight: 600;
 }
 
-.mp-navbar .navbar-item:hover,
-.mp-navbar .navbar-link:hover {
+.mp-navbar .navbar-brand > .mp-brand:hover .mp-brand-name,
+.mp-navbar .navbar-end > a.navbar-item:hover,
+.mp-navbar .navbar-end > .navbar-item.has-dropdown > .navbar-link:hover {
+  color: var(--mp-nav-hover-text);
+}
+
+.mp-navbar .navbar-brand > .mp-brand::before,
+.mp-navbar .navbar-end > a.navbar-item::before,
+.mp-navbar .navbar-end > .navbar-item.has-dropdown > .navbar-link::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--mp-nav-hover-underline);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 150ms ease;
+  pointer-events: none;
+}
+
+.mp-navbar .navbar-brand > .mp-brand:hover::before,
+.mp-navbar .navbar-end > a.navbar-item:hover::before,
+.mp-navbar .navbar-end > .navbar-item.has-dropdown > .navbar-link:hover::before {
+  transform: scaleX(1);
+}
+
+.mp-navbar .navbar-end > .navbar-item:hover,
+.mp-navbar .navbar-end > .navbar-item.has-dropdown:hover > .navbar-link,
+.mp-navbar .navbar-end > .navbar-item.has-dropdown:focus-within > .navbar-link {
   background: transparent;
-  color: var(--mp-primary);
 }
 
 .mp-navbar .navbar-link:not(.is-arrowless)::after {
