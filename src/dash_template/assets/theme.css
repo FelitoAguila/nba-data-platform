@@ -165,6 +165,20 @@ body {
   opacity: 0.92;
 }
 
+.mp-hero-button {
+  background: transparent;
+  border-color: #00bdad;
+  color: #00bdad;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.mp-hero-button:hover,
+.mp-hero-button:focus {
+  background: #00bdad;
+  border-color: #00bdad;
+  color: #ffffff;
+}
+
 .mp-hero-404 {
   background: linear-gradient(135deg, #2f3742 0%, var(--mp-accent) 100%);
 }
