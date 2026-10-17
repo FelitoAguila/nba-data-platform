@@ -1,4 +1,4 @@
-"""Routing, active-link highlighting, mobile menu and document title."""
+"""Routing, mobile menu, document title and anchor scrolling."""
 
 from __future__ import annotations
 

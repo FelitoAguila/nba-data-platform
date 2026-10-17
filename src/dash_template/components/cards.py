@@ -1,4 +1,4 @@
-"""Reusable card components (stat, feature and content cards)."""
+"""Reusable card components (stat, feature, dashboard and content cards)."""
 
 from __future__ import annotations
 

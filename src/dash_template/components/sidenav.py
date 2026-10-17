@@ -1,6 +1,6 @@
 """Collapsible dashboard sidebar.
 
-A narrow, sticky icon rail that expands on hover or focus to reveal labels.
+A narrow, sticky icon sidebar that expands on hover or focus to reveal labels.
 It is presentational: items are non-navigating buttons, so no routes are added.
 """
 

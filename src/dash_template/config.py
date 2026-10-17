@@ -51,6 +51,7 @@ ABOUT_MENU: list[NavItem] = [
     NavItem("Contact", "mailto:feedback@example.com", "fa-solid fa-envelope", external=True),
 ]
 
+
 @dataclass(frozen=True)
 class SidebarItem:
     label: str
