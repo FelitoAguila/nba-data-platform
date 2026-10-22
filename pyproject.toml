@@ -1,27 +1,28 @@
 [project]
-name = "dash-template"
+name = "nba-analytics-platform"
 version = "0.1.0"
-description = "A reusable, content-agnostic Plotly Dash template styled after the Materials Project website."
+description = "A platform to develop NBA data apps for analytics"
 readme = "README.md"
-authors = [
-    { name = "Felix Manuel Aguila Alonso", email = "feloaguila@gmail.com" }
-]
 requires-python = ">=3.12"
 dependencies = [
-    "dash>=2.17",
-    "plotly>=5.20",
-    "pandas>=2.2",
-    "python-dotenv>=1.0",
+    "nba-platform-dash-app"
 ]
-
-[project.scripts]
-dash-template = "dash_template.app:main"
 
 [dependency-groups]
 dev = [
+    "ruff>=0.6",
     "pytest>=8.0",
+    "pre-commit>=3.0",
 ]
 
-[build-system]
-requires = ["uv_build>=0.13.1,<0.14.0"]
-build-backend = "uv_build"
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+nba-platform-dash-app = { workspace = true }
+
+[tool.ruff]
+src = ["packages/*/src"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["dash_app"]

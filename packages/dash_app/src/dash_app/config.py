@@ -9,14 +9,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-APP_NAME = "Dash Template"
-APP_SHORT_NAME = "Dash"
+APP_NAME = "NBA Analytics"
+APP_SHORT_NAME = "NBA"
 APP_DESCRIPTION = (
-    "A reusable, content-agnostic Dash application template inspired by the "
-    "look and feel of the Materials Project website."
+    "A platform to explore several analytical tools and visualizations "
+    "powered by NBA data."
 )
-APP_AUTHOR = "Dash Template"
-APP_COPYRIGHT = "Dash Template"
+APP_AUTHOR = "Felix Manuel Aguila Alonso"
+APP_COPYRIGHT = "NBA Analytics"
 APP_LICENSE = "MIT"
 
 PRIMARY_COLOR = "hsl(171, 100%, 41%)"
