@@ -1,5 +1,5 @@
 [project]
-name = "nba-platform-dash-app"
+name = "dash-app"
 version = "0.1.0"
 description = "Dash web app for an NBA anapytics platform"
 readme = "README.md"

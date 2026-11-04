@@ -10,7 +10,8 @@ wheels/
 # Virtual environments
 .venv
 
-# Local environment / secrets / notebooks
+# Local environment / secrets / notebooks / data
 .env
 secrets/
 notebooks/
+data/
