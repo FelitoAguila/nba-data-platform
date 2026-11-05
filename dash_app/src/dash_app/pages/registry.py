@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 from . import about, features, home, not_found
+from ..features.catalog import feature_pages
 
 
 @dataclass(frozen=True)
@@ -33,10 +34,16 @@ class DynamicRoute:
         return remainder or None
 
 
+_FEATURE_PAGES = {
+    feature.route: Page(feature.title, "/features", feature.layout)
+    for feature in feature_pages().values()
+}
+
 STATIC_PAGES: dict[str, Page] = {
     "/": Page("Dashboard", "/", home.layout),
     "/about": Page("About", "/about", about.layout),
     "/features": Page("Features", "/features", features.layout),
+    **_FEATURE_PAGES,
 }
 
 DYNAMIC_ROUTES: list[DynamicRoute] = []

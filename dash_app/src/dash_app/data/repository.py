@@ -12,13 +12,14 @@ from datetime import date, datetime
 
 import pandas as pd
 from cachetools import TTLCache
+from google.cloud.bigquery import ScalarQueryParameter
 
 from ..settings import Settings
 from .client import BigQueryRunner
 from .errors import DataError
 from .models import HomeSummary
 from .queries.common import gamelogs_table_id
-from .queries.gamelogs import home_summary_sql
+from .queries.gamelogs import home_summary_sql, player_games_on_date_sql
 
 __all__ = ["BigQueryRepository"]
 
@@ -26,8 +27,9 @@ __all__ = ["BigQueryRepository"]
 class BigQueryRepository:
     """Application data API backed by BigQuery.
 
-    Currently only the home summary is implemented. The season chart and other
-    features will add methods as their query builders are written.
+    The repository currently exposes the home summary and date-specific
+    player-game rows. Future datasets and features add methods as their query
+    builders are written.
     """
 
     def __init__(
@@ -65,6 +67,16 @@ class BigQueryRepository:
             self._cache[self._home_cache_key] = summary
 
         return summary
+
+    def player_games_on_date(self, game_date: date) -> pd.DataFrame:
+        """Return all player-game rows for a specific date."""
+        sql = player_games_on_date_sql(self._table_id)
+        params = [ScalarQueryParameter("game_date", "DATE", game_date)]
+        return self._runner.query_df(
+            sql,
+            params,
+            query_name="player_games_on_date",
+        )
 
     def clear_cache(self) -> None:
         """Remove all cached results."""

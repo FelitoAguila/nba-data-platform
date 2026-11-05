@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from dash import html
+from dash import dcc, html
 
 from . import bulma as b
 
@@ -61,20 +61,26 @@ def feature_card(title: str, description: str, href: str = "#", *, icon: str | N
     )
 
 
-def dashboard_card(title: str, description: str, *, icon: str | None = None) -> html.Div:
+def dashboard_card(
+    title: str,
+    description: str,
+    *,
+    icon: str | None = None,
+    href: str | None = None,
+) -> html.Div | dcc.Link:
     icon_el = (
         html.Span(html.I(className=icon), className="icon mp-dash-icon")
         if icon
         else None
     )
-    return html.Div(
-        [
-            icon_el,
-            html.P(title, className="mp-dash-title"),
-            html.P(description, className="mp-dash-desc"),
-        ],
-        className="mp-dash-card",
-    )
+    children = [
+        icon_el,
+        html.P(title, className="mp-dash-title"),
+        html.P(description, className="mp-dash-desc"),
+    ]
+    if href:
+        return dcc.Link(children, href=href, className="mp-dash-card")
+    return html.Div(children, className="mp-dash-card")
 
 
 def content_card(title: str, children: Any, *, footer: Any = None) -> html.Div:

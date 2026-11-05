@@ -1,0 +1,143 @@
+"""Unit tests for the Daily Historic Leaders feature helpers."""
+
+from __future__ import annotations
+
+from datetime import date
+
+import pandas as pd
+
+from dash_app.features import daily_historic_leaders as feature
+
+
+def make_frame() -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            {
+                "GAME_ID": "1",
+                "PLAYER_NAME": "Alice",
+                "TEAM_ABBREVIATION": "LAL",
+                "MATCHUP": "LAL vs. BOS",
+                "WL": "W",
+                "MIN": 35,
+                "PTS": 40,
+                "REB": 10,
+                "OREB": 2,
+                "DREB": 8,
+                "AST": 12,
+                "STL": 3,
+                "BLK": 1,
+                "FG3M": 5,
+                "FTM": 7,
+            },
+            {
+                "GAME_ID": "1",
+                "PLAYER_NAME": "Bob",
+                "TEAM_ABBREVIATION": "BOS",
+                "MATCHUP": "BOS @ LAL",
+                "WL": "L",
+                "MIN": 38,
+                "PTS": 40,
+                "REB": 8,
+                "OREB": 1,
+                "DREB": 7,
+                "AST": 11,
+                "STL": 2,
+                "BLK": 0,
+                "FG3M": 4,
+                "FTM": 6,
+            },
+            {
+                "GAME_ID": "1",
+                "PLAYER_NAME": "Carol",
+                "TEAM_ABBREVIATION": "LAL",
+                "MATCHUP": "LAL vs. BOS",
+                "WL": "W",
+                "MIN": 30,
+                "PTS": 25,
+                "REB": 12,
+                "OREB": 4,
+                "DREB": 8,
+                "AST": 4,
+                "STL": 1,
+                "BLK": 2,
+                "FG3M": 2,
+                "FTM": 3,
+            },
+        ]
+    )
+
+
+def test_leader_rows_includes_all_tied_leaders() -> None:
+    leaders = feature.leader_rows(make_frame(), "PTS")
+
+    assert list(leaders["PLAYER_NAME"]) == ["Alice", "Bob"]
+    assert set(leaders["PTS"]) == {40}
+
+
+def test_leader_rows_returns_empty_frame_when_no_data() -> None:
+    frame = pd.DataFrame(columns=["PLAYER_NAME", "TEAM_ABBREVIATION", "PTS"])
+
+    leaders = feature.leader_rows(frame, "PTS")
+
+    assert leaders.empty
+
+
+def test_format_value() -> None:
+    assert feature._format_value(40) == "40"
+    assert feature._format_value(40.0) == "40"
+    assert feature._format_value(40.5) == "40.5"
+    assert feature._format_value(None) == "-"
+
+
+def test_results_render_all_stats_and_ties() -> None:
+    payload = str(feature._results(make_frame(), date(2024, 1, 15)).to_plotly_json())
+
+    for label, _ in feature.LEADER_STATS:
+        assert label in payload
+
+    assert "Alice" in payload
+    assert "Bob" in payload
+    assert "game ·" in payload
+    assert "player performances ·" in payload
+    assert "2024-01-15" in payload
+
+
+def test_results_render_empty_state() -> None:
+    empty = pd.DataFrame(
+        columns=[
+            "GAME_ID",
+            "PLAYER_NAME",
+            "TEAM_ABBREVIATION",
+            "MATCHUP",
+            "WL",
+            "MIN",
+            "PTS",
+            "REB",
+            "OREB",
+            "DREB",
+            "AST",
+            "STL",
+            "BLK",
+            "FG3M",
+            "FTM",
+        ]
+    )
+
+    payload = str(feature._results(empty, date(2024, 1, 15)).to_plotly_json())
+
+    assert "No games on this date" in payload
+
+
+def test_layout_renders_initial_results(monkeypatch) -> None:
+    class FakeRepository:
+        def player_games_on_date(self, game_date):
+            return make_frame()
+
+    monkeypatch.setattr(feature, "get_repository", lambda: FakeRepository())
+
+    payload = str(feature.layout().to_plotly_json())
+
+    assert "Daily Historic Leaders" in payload
+    assert "Points" in payload
+    assert "Alice" in payload
+    assert "/features/daily-historic-leaders" in payload

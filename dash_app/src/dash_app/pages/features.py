@@ -1,30 +1,19 @@
-"""Features page: scientific dashboard layout.
-
-Composes the shared navbar (from the shell) with a collapsible left sidebar, a
-breadcrumb/page header and a responsive grid of reusable feature cards.
-"""
+"""Features page: catalog grouped by dataset."""
 
 from __future__ import annotations
 
 from dash import html
 
-from .. import config
 from ..components.cards import dashboard_card
 from ..components.page_header import page_header
 from ..components.sidenav import sidenav
+from ..features.catalog import (
+    DATASET_FEATURE_GROUPS,
+    DatasetFeatureGroup,
+    sidebar_sections,
+)
 
 _DOCS_URL = "https://dash.plotly.com/"
-
-_CARDS = [
-    ("Data Explorer", "Explore datasets and inspect records.", "fa-solid fa-database"),
-    ("Analytics Dashboard", "Visualize metrics and discover trends.", "fa-solid fa-chart-line"),
-    ("Data Search", "Search and filter data using configurable criteria.", "fa-solid fa-magnifying-glass"),
-    ("Data Visualization", "Explore data through charts and interactive plots.", "fa-solid fa-chart-pie"),
-    ("Data Processing", "Discover data transformation and processing tools.", "fa-solid fa-microchip"),
-    ("API Explorer", "Inspect available endpoints and data resources.", "fa-solid fa-code"),
-    ("Reports", "Browse summaries and generated reports.", "fa-solid fa-file-lines"),
-    ("Settings", "Configure application preferences.", "fa-solid fa-sliders"),
-]
 
 
 def _documentation_button() -> html.A:
@@ -40,10 +29,25 @@ def _documentation_button() -> html.A:
     )
 
 
-def _card_grid() -> html.Div:
+def _dataset_section(group: DatasetFeatureGroup) -> html.Div:
     return html.Div(
-        [dashboard_card(title, description, icon=icon) for title, description, icon in _CARDS],
-        className="mp-feature-grid",
+        className="mp-feature-dataset",
+        children=[
+            html.H3(group.title, className="mp-feature-dataset-title"),
+            html.P(group.description, className="mp-feature-dataset-desc"),
+            html.Div(
+                [
+                    dashboard_card(
+                        feature.title,
+                        feature.description,
+                        icon=feature.icon,
+                        href=feature.route,
+                    )
+                    for feature in group.features
+                ],
+                className="mp-feature-grid",
+            ),
+        ],
     )
 
 
@@ -51,7 +55,7 @@ def layout() -> html.Div:
     return html.Div(
         className="mp-dashboard",
         children=[
-            sidenav(config.DASHBOARD_NAV),
+            sidenav(sidebar_sections()),
             html.Div(
                 className="mp-dashboard-main",
                 children=[
@@ -64,7 +68,10 @@ def layout() -> html.Div:
                         className="mp-dashboard-body",
                         children=[
                             html.H2("Explore Features", className="mp-section-title"),
-                            _card_grid(),
+                            *[
+                                _dataset_section(group)
+                                for group in DATASET_FEATURE_GROUPS
+                            ],
                         ],
                     ),
                 ],

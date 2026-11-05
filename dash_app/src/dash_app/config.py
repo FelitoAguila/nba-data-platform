@@ -56,21 +56,19 @@ ABOUT_MENU: list[NavItem] = [
 class SidebarItem:
     label: str
     icon: str
+    href: str | None = None
     active: bool = False
 
 
-DASHBOARD_NAV: list[list[SidebarItem]] = [
-    [SidebarItem("Overview", "fa-solid fa-gauge-high", active=True)],
-    [
-        SidebarItem("Search", "fa-solid fa-magnifying-glass"),
-        SidebarItem("Data Explorer", "fa-solid fa-database"),
-    ],
-    [
-        SidebarItem("Visualizations", "fa-solid fa-chart-line"),
-        SidebarItem("Processing", "fa-solid fa-microchip"),
-    ],
-    [SidebarItem("Settings", "fa-solid fa-sliders")],
-]
+@dataclass(frozen=True)
+class SidebarSection:
+    label: str | None
+    items: tuple[SidebarItem, ...]
+
+
+SIDEBAR_ITEMS: tuple[SidebarItem, ...] = (
+    SidebarItem("Features Overview", "fa-solid fa-table-cells", href="/features"),
+)
 
 FOOTER_LINKS: list[tuple[str, str]] = [
     ("Documentation", "https://dash.plotly.com/"),

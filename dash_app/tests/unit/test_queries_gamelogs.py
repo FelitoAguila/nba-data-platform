@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dash_app.data.queries.gamelogs import home_summary_sql
+from dash_app.data.queries.gamelogs import home_summary_sql, player_games_on_date_sql
 
 
 def test_home_summary_sql() -> None:
@@ -15,4 +15,17 @@ def test_home_summary_sql() -> None:
     assert "COUNT(DISTINCT SEASON_ID) AS seasons" in sql
     assert "MIN(SAFE_CAST(GAME_DATE AS DATE)) AS first_game_date" in sql
     assert "MAX(SAFE_CAST(GAME_DATE AS DATE)) AS last_game_date" in sql
+    assert "FROM `my-project.gamelogs_regular_season.gamelogs`" in sql
+
+
+def test_player_games_on_date_sql() -> None:
+    sql = player_games_on_date_sql("my-project.gamelogs_regular_season.gamelogs")
+
+    assert "SAFE_CAST(GAME_DATE AS DATE) = @game_date" in sql
+    assert "MIN > 0" in sql
+    assert "PLAYER_NAME" in sql
+    assert "TEAM_ABBREVIATION" in sql
+    assert "MATCHUP" in sql
+    assert "FG3M" in sql
+    assert "FTM" in sql
     assert "FROM `my-project.gamelogs_regular_season.gamelogs`" in sql

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from textwrap import dedent
 
-from .common import parsed_game_date, player_id_expression
+from .common import minutes_played_filter, parsed_game_date, player_id_expression
 
-__all__ = ["home_summary_sql"]
+__all__ = ["home_summary_sql", "player_games_on_date_sql"]
 
 
 def home_summary_sql(table_id: str) -> str:
@@ -29,5 +29,38 @@ def home_summary_sql(table_id: str) -> str:
           MIN({date_expr}) AS first_game_date,
           MAX({date_expr}) AS last_game_date
         FROM `{table_id}`
+        """
+    ).strip()
+
+
+def player_games_on_date_sql(table_id: str) -> str:
+    """Return SQL for all player-game rows on a given date.
+
+    The query expects a ``DATE`` query parameter named ``game_date``.
+    """
+    date_expr = parsed_game_date()
+    minutes_filter = minutes_played_filter()
+
+    return dedent(
+        f"""
+        SELECT
+          GAME_ID,
+          PLAYER_NAME,
+          TEAM_ABBREVIATION,
+          MATCHUP,
+          WL,
+          MIN,
+          PTS,
+          REB,
+          OREB,
+          DREB,
+          AST,
+          STL,
+          BLK,
+          FG3M,
+          FTM
+        FROM `{table_id}`
+        WHERE {date_expr} = @game_date
+          AND {minutes_filter}
         """
     ).strip()

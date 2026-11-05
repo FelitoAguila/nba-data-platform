@@ -131,3 +131,32 @@ def test_missing_column_raises_data_error() -> None:
 
     with pytest.raises(DataError, match="Unexpected home summary query result"):
         repo.home_summary()
+
+
+def test_player_games_on_date_passes_date_parameter() -> None:
+    frame = pd.DataFrame(
+        [
+            {
+                "GAME_ID": "1",
+                "PLAYER_NAME": "Player One",
+                "TEAM_ABBREVIATION": "LAL",
+                "MATCHUP": "LAL vs. BOS",
+                "WL": "W",
+                "MIN": 35,
+                "PTS": 40,
+            }
+        ]
+    )
+    runner = FakeRunner(frame)
+    repo = BigQueryRepository(Settings(project_id="my-project"), runner=runner)
+
+    result = repo.player_games_on_date(date(2024, 1, 15))
+
+    assert result is frame
+    sql, params, query_name = runner.calls[0]
+    assert "SAFE_CAST(GAME_DATE AS DATE) = @game_date" in sql
+    assert query_name == "player_games_on_date"
+    assert len(params) == 1
+    assert params[0].name == "game_date"
+    assert params[0].value == date(2024, 1, 15)
+    assert params[0].type_ == "DATE"
