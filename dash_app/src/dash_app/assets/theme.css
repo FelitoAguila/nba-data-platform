@@ -242,6 +242,143 @@ body {
   color: var(--mp-text);
 }
 
+/* ------------------------------------------------------------ datasets */
+
+.mp-dataset-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.mp-dataset-card {
+  background: var(--mp-surface);
+  color: var(--mp-text);
+  border: 1px solid var(--mp-border);
+  border-top: 3px solid var(--mp-primary);
+  border-radius: 10px;
+  box-shadow: var(--mp-shadow);
+  padding: 1.75rem;
+}
+
+.mp-dataset-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.mp-dataset-heading {
+  max-width: 720px;
+}
+
+.mp-dataset-eyebrow {
+  margin: 0 0 0.35rem;
+  color: var(--mp-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.mp-dataset-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.mp-dataset-icon {
+  color: var(--mp-primary);
+  font-size: 1.2rem;
+}
+
+.mp-dataset-title {
+  margin: 0;
+  color: var(--mp-text);
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.mp-dataset-description {
+  margin: 0.55rem 0 0;
+  color: var(--mp-muted);
+  line-height: 1.55;
+}
+
+.mp-dataset-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.mp-dataset-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(0, 209, 178, 0.1);
+  color: var(--mp-primary-dark);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+html[data-theme="dark"] .mp-dataset-badge {
+  background: rgba(0, 209, 178, 0.16);
+  color: var(--mp-primary);
+}
+
+.mp-dataset-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--mp-border);
+}
+
+.mp-dataset-metric {
+  min-width: 0;
+}
+
+.mp-dataset-metric-value {
+  margin: 0;
+  color: var(--mp-text);
+  font-size: clamp(1.35rem, 1.8vw, 2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mp-dataset-metric-label {
+  margin: 0.35rem 0 0;
+  color: var(--mp-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 767px) {
+  .mp-dataset-card {
+    padding: 1.25rem;
+  }
+
+  .mp-dataset-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mp-dataset-title {
+    font-size: 1.35rem;
+  }
+
+  .mp-dataset-metric-value {
+    font-size: 1.5rem;
+  }
+}
+
 /* --------------------------------------------------------------- tables */
 
 .table {
