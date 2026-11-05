@@ -5,20 +5,23 @@ callbacks should call high-level repository functions instead of importing Googl
 Cloud libraries or writing SQL.
 
 Current modules:
+    errors:     data-layer exception hierarchy.
+    client:     BigQuery client creation and query execution.
     placeholder: fake in-memory data used by the template pages.
 
 Planned modules:
-    settings:   typed environment configuration.
-    errors:     data-layer exception hierarchy.
-    client:     BigQuery client creation and query execution.
     models:     typed result objects.
     repository: high-level data API and caching.
     provider:   default repository construction.
     queries/:   pure SQL builders grouped by dataset.
 
+Configuration:
+    dash_app.settings holds the typed environment configuration. It lives at the
+    package root because it is application-wide, not specific to the data package.
+
 Design rules:
     - Do not import Dash or Plotly from this package.
-    - Do not read environment variables outside ``settings``.
+    - Do not read environment variables outside ``dash_app.settings``.
     - Do not put SQL outside ``queries/``.
     - Do not create clients or make network calls at import time.
     - Never read, scan, copy, or print ``secrets/service-account.json``.

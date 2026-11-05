@@ -13,27 +13,25 @@ that future contributors can understand the design before writing code.
 ### Implemented today
 
 ```text
-dash_app/src/dash_app/data/
-├── README.md        # this document
-├── __init__.py      # package marker
-└── placeholder.py   # fake in-memory data for the template pages
+dash_app/src/dash_app/
+├── settings.py          # typed environment configuration
+└── data/
+    ├── README.md        # this document
+    ├── __init__.py      # package marker
+    ├── errors.py        # data-layer exception hierarchy
+    ├── client.py        # BigQuery client + query execution
+    └── placeholder.py   # fake in-memory data for the template pages
 ```
 
-The Dash app currently uses `placeholder.py` for the home, browse, and detail pages.
-No real BigQuery connection exists yet.
+`settings.py`, `errors.py`, and `client.py` are implemented. The Dash app still uses
+`placeholder.py` for the home, browse, and detail pages; the repository and query
+builders that will replace it are not implemented yet.
 
 ### Planned next
 
 ```text
 dash_app/src/dash_app/
-├── settings.py           # typed environment configuration
-└── src/dash_app/
-    ├── data/
-    │   ├── README.md
-    │   ├── __init__.py      # package marker
-    │   └── placeholder.py   # fake in-memory data for the template pages
-    ├── errors.py
-    ├── client.py
+└── data/
     ├── models.py
     ├── repository.py
     ├── provider.py
@@ -266,14 +264,14 @@ not configured.
 
 ---
 
-### `settings.py` (planned, at `dash_app/src/dash_app/settings.py`)
+### `settings.py` (current, at `dash_app/src/dash_app/settings.py`)
 
 **Purpose:** Read, validate, and expose application configuration.
 
 **Why it exists:** Configuration should not be scattered across pages, callbacks, and
 data modules. One typed settings object makes the app easier to configure and test.
 
-**Planned contents:**
+**Current fields:**
 
 ```python
 @dataclass(frozen=True)
@@ -318,22 +316,24 @@ fail; invalid table identifiers fail.
 
 ---
 
-### `errors.py` (planned)
+### `errors.py` (current)
 
 **Purpose:** Define a small exception hierarchy for data-layer failures.
 
 **Why it exists:** The UI should not need to catch raw `google.api_core` exceptions or
 inspect BigQuery error strings. A stable hierarchy makes error handling explicit.
 
-**Suggested hierarchy:**
+**Current hierarchy:**
 
 ```text
 DataError
 ├── ConfigurationError
-├── QueryExecutionError
-├── QueryTimeoutError
-└── QueryTooExpensiveError   # useful later for SQL Explorer
+└── QueryExecutionError
+    └── QueryTimeoutError
 ```
+
+`QueryRejectedError` / `QueryTooExpensiveError` can be added when the SQL Explorer is
+implemented.
 
 **Responsibilities:**
 
@@ -348,32 +348,43 @@ data-layer exception.
 
 ---
 
-### `client.py` (planned)
+### `client.py` (current)
 
 **Purpose:** Own the BigQuery client and execute SQL.
 
 **Why it exists:** BigQuery-specific details should live in exactly one place: client
 creation, job configuration, byte limits, timeouts, conversion to pandas, and logging.
 
-**Planned contents:**
+**Current interface:**
 
 ```python
 class BigQueryRunner:
     def __init__(self, settings: Settings): ...
-    def query_df(self, sql: str, params=None) -> pd.DataFrame: ...
+    def query_df(
+        self,
+        sql: str,
+        params: Sequence[QueryParameter] | None = None,
+        *,
+        query_name: str | None = None,
+    ) -> pd.DataFrame: ...
 ```
 
 **Responsibilities:**
 
-- lazily create and reuse one `bigquery.Client` per process;
+- lazily create and reuse one `bigquery.Client` per process, guarded by a lock;
 - build a `QueryJobConfig` for every query;
 - set `use_query_cache=True`;
 - set `maximum_bytes_billed=settings.max_bytes_billed`;
 - pass user values as query parameters;
 - wait with `job.result(timeout=settings.query_timeout_seconds)`;
 - convert rows with `to_dataframe(create_bqstorage_client=False)`;
-- log duration, bytes processed, and cache-hit status;
-- wrap BigQuery failures in `QueryExecutionError` / `QueryTimeoutError`.
+- log duration, bytes processed, cache-hit status, and row count;
+- map `TimeoutError` to `QueryTimeoutError` and attempt to cancel the job;
+- map `DefaultCredentialsError` to `ConfigurationError`;
+- map `GoogleAPICallError` to `QueryExecutionError`.
+
+The runtime dependencies for this module are `google-cloud-bigquery`, `db-dtypes`, and
+`pyarrow`. They are declared in `dash_app/pyproject.toml`.
 
 **Why a lazy client:**
 
@@ -1031,9 +1042,7 @@ Avoid these:
   mart exists.
 - Decide whether to keep a `DATA_SOURCE=placeholder` fallback for UI development.
 - Decide when to introduce gold-layer table names in configuration.
-- Add BigQuery dependencies (`google-cloud-bigquery`, `db-dtypes`, `pyarrow`,
-  `cachetools`) to `dash_app/pyproject.toml`.
-- Add the planned modules and their unit tests.
-- Add `.env.example` entries for the new variables.
+- Add `cachetools` to `dash_app/pyproject.toml` when implementing repository caching.
+- Add the remaining planned modules and their unit tests.
 - Add the optional connection smoke check.
 - Replace placeholder home stats/chart with real repository data.
