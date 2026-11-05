@@ -19,6 +19,21 @@ BigQuery configuration is required for the data layer. See the repository root
 `.env.example` and `src/dash_app/settings.py` for variables such as `PROJECT_ID`,
 `BQ_LOCATION`, dataset/table names, query limits, and cache TTL.
 
+## Tests
+
+```bash
+# Unit tests only; no credentials or network required
+uv run pytest tests/unit
+
+# All tests; the BigQuery integration test is skipped by default
+uv run pytest tests
+
+# Opt-in real BigQuery integration test
+RUN_BQ_INTEGRATION=1 uv run --env-file ../.env pytest tests/integration -q
+```
+
+The integration command assumes it is run from the `dash_app/` directory.
+
 ## Project layout
 
 ```

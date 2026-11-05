@@ -940,6 +940,8 @@ Do not rely on string replacement alone to “sanitize” SQL.
 
 ### Unit tests (no network)
 
+Implemented in `dash_app/tests/unit/`.
+
 - `settings`: required values, defaults, invalid integers, invalid identifiers.
 - `queries`: exact SQL/parameter output for each mode.
 - `repository`: row-to-model mapping, caching, `force=True`, error translation.
@@ -948,10 +950,19 @@ Do not rely on string replacement alone to “sanitize” SQL.
 
 ### Integration test (opt-in)
 
-Guard with an environment flag:
+Implemented in `dash_app/tests/integration/`. It is skipped unless explicitly enabled.
+
+Run all tests normally:
 
 ```bash
-RUN_BQ_INTEGRATION=1 uv run --project dash_app pytest dash_app/tests/integration
+uv run --project dash_app pytest dash_app/tests
+```
+
+Run the real BigQuery check:
+
+```bash
+RUN_BQ_INTEGRATION=1 uv run --project dash_app --env-file .env \
+    pytest dash_app/tests/integration -q
 ```
 
 The test should:
@@ -1063,6 +1074,7 @@ Avoid these:
   mart exists.
 - Decide whether to keep a `DATA_SOURCE=placeholder` fallback for UI development.
 - Decide when to introduce gold-layer table names in configuration.
-- Add the remaining planned modules and their unit tests.
+- Add tests for the remaining planned modules.
+- Run the live BigQuery integration test when credentials are available.
 - Add the optional connection smoke check.
 - Replace placeholder home stats/chart with real repository data.
