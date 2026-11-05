@@ -23,6 +23,7 @@ dash_app/src/dash_app/
     ├── models.py        # typed result contracts
     ├── repository.py    # high-level data API + caching
     ├── provider.py      # default repository construction
+    ├── check.py         # connection smoke test
     ├── placeholder.py   # fake in-memory data for the template pages
     └── queries/
         ├── __init__.py  # query-builder package marker
@@ -30,17 +31,16 @@ dash_app/src/dash_app/
         └── gamelogs.py  # gamelogs SQL builders (home summary)
 ```
 
-`settings.py`, `errors.py`, `client.py`, `models.py`, `repository.py`, `provider.py`, the
-shared query helpers, and the first gamelogs query builder are implemented. The Dash app
-still uses `placeholder.py` for the home, browse, and detail pages; the remaining query
-builders and app wiring are not implemented yet.
+`settings.py`, `errors.py`, `client.py`, `models.py`, `repository.py`, `provider.py`,
+`check.py`, the shared query helpers, and the first gamelogs query builder are
+implemented. The Dash app still uses `placeholder.py` for the home, browse, and detail
+pages; the remaining query builders and app wiring are not implemented yet.
 
 ### Planned next
 
 ```text
 dash_app/src/dash_app/
 └── data/
-    ├── check.py
     └── queries/
         └── leagueleaders.py
 ```
@@ -544,24 +544,31 @@ injection. Either approach is acceptable; do not create clients inside page modu
 
 ---
 
-### `check.py` (planned, optional)
+### `check.py` (current)
 
 **Purpose:** Provide a small connection smoke test.
 
 **Why it exists:** When local credentials or environment settings are wrong, a focused
 check is faster than starting Dash and inspecting a page.
 
-**Planned behavior:**
+**Current behavior:**
 
 ```bash
 uv run --project dash_app --env-file .env python -m dash_app.data.check
 ```
 
-- validate settings;
-- create the BigQuery runner;
-- run `SELECT 1`;
-- optionally run the home summary query;
-- print project, dataset, and a few counts.
+- validates settings;
+- creates the BigQuery runner;
+- runs `SELECT 1`;
+- runs the home-summary query (by default);
+- prints the project, location, gamelogs table, and summary counts;
+- supports `--skip-summary` for a fast connectivity-only check.
+
+Exit codes:
+
+- `0` — success;
+- `1` — data/query failure;
+- `2` — configuration error.
 
 **Rules:** Never print credentials, key contents, or full environment dumps.
 
@@ -1076,5 +1083,4 @@ Avoid these:
 - Decide when to introduce gold-layer table names in configuration.
 - Add tests for the remaining planned modules.
 - Run the live BigQuery integration test when credentials are available.
-- Add the optional connection smoke check.
 - Replace placeholder home stats/chart with real repository data.

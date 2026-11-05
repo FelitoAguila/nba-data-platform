@@ -10,6 +10,7 @@ Current modules:
     models:     typed result objects such as ``HomeSummary``.
     repository: high-level data API and caching.
     provider:   default repository construction.
+    check:      connection smoke test.
     queries:    shared SQL helpers in ``queries/common.py`` and gamelogs builders in
                 ``queries/gamelogs.py``.
     placeholder: fake in-memory data used by the template pages.
