@@ -7,12 +7,12 @@ Cloud libraries or writing SQL.
 Current modules:
     errors:     data-layer exception hierarchy.
     client:     BigQuery client creation and query execution.
+    models:     typed result objects such as ``HomeSummary``.
     queries:    shared SQL helpers in ``queries/common.py`` and gamelogs builders in
                 ``queries/gamelogs.py``.
     placeholder: fake in-memory data used by the template pages.
 
 Planned modules:
-    models:     typed result objects.
     repository: high-level data API and caching.
     provider:   default repository construction.
     queries/leagueleaders: league-leaders SQL builders.

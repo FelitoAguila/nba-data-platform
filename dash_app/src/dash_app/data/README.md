@@ -20,6 +20,7 @@ dash_app/src/dash_app/
     ├── __init__.py      # package marker
     ├── errors.py        # data-layer exception hierarchy
     ├── client.py        # BigQuery client + query execution
+    ├── models.py        # typed result contracts
     ├── placeholder.py   # fake in-memory data for the template pages
     └── queries/
         ├── __init__.py  # query-builder package marker
@@ -27,17 +28,16 @@ dash_app/src/dash_app/
         └── gamelogs.py  # gamelogs SQL builders (home summary)
 ```
 
-`settings.py`, `errors.py`, `client.py`, the shared query helpers, and the first
-gamelogs query builder are implemented. The Dash app still uses `placeholder.py` for the
-home, browse, and detail pages; the repository and remaining query builders are not
-implemented yet.
+`settings.py`, `errors.py`, `client.py`, `models.py`, the shared query helpers, and the
+first gamelogs query builder are implemented. The Dash app still uses `placeholder.py`
+for the home, browse, and detail pages; the repository and remaining query builders are
+not implemented yet.
 
 ### Planned next
 
 ```text
 dash_app/src/dash_app/
 └── data/
-    ├── models.py
     ├── repository.py
     ├── provider.py
     ├── check.py
@@ -415,17 +415,17 @@ integration test can exercise the real connection when explicitly enabled.
 
 ---
 
-### `models.py` (planned)
+### `models.py` (current)
 
 **Purpose:** Define typed results returned by the repository.
 
 **Why it exists:** Returning dictionaries everywhere makes field names easy to mistype
 and hides the contract. Typed models document what the UI can rely on.
 
-**Initial model:**
+**Current model:**
 
 ```python
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class HomeSummary:
     player_game_rows: int
     games: int
@@ -435,6 +435,9 @@ class HomeSummary:
     first_game_date: date | None
     last_game_date: date | None
 ```
+
+The field names match the aliases returned by `home_summary_sql`. The repository will
+convert the query result into this model.
 
 **Future models:**
 
@@ -447,12 +450,13 @@ class HomeSummary:
 
 - Use frozen dataclasses for small immutable results.
 - Use pandas DataFrames for tabular result sets.
-- Keep models free of Dash/Plotly types.
-- Convert BigQuery nullable values deliberately (e.g. `None`, Python `int`, `date`).
+- Keep models free of Dash/Plotly and BigQuery types.
+- Convert BigQuery nullable values deliberately in the repository (e.g. `None`, Python
+  `int`, `date`).
 
 **What it must not do:** Contain SQL, client code, or UI formatting.
 
-**Testing:** Repository tests assert that BigQuery rows map to the correct model fields.
+**Testing:** Repository tests assert that query results map to the correct model fields.
 
 ---
 
