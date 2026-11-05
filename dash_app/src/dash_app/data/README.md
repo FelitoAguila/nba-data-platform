@@ -22,6 +22,7 @@ dash_app/src/dash_app/
     ├── client.py        # BigQuery client + query execution
     ├── models.py        # typed result contracts
     ├── repository.py    # high-level data API + caching
+    ├── provider.py      # default repository construction
     ├── placeholder.py   # fake in-memory data for the template pages
     └── queries/
         ├── __init__.py  # query-builder package marker
@@ -29,17 +30,16 @@ dash_app/src/dash_app/
         └── gamelogs.py  # gamelogs SQL builders (home summary)
 ```
 
-`settings.py`, `errors.py`, `client.py`, `models.py`, `repository.py`, the shared query
-helpers, and the first gamelogs query builder are implemented. The Dash app still uses
-`placeholder.py` for the home, browse, and detail pages; the remaining query builders and
-app wiring are not implemented yet.
+`settings.py`, `errors.py`, `client.py`, `models.py`, `repository.py`, `provider.py`, the
+shared query helpers, and the first gamelogs query builder are implemented. The Dash app
+still uses `placeholder.py` for the home, browse, and detail pages; the remaining query
+builders and app wiring are not implemented yet.
 
 ### Planned next
 
 ```text
 dash_app/src/dash_app/
 └── data/
-    ├── provider.py
     ├── check.py
     └── queries/
         └── leagueleaders.py
@@ -511,26 +511,31 @@ cache bypass, and error translation.
 
 ---
 
-### `provider.py` (planned)
+### `provider.py` (current)
 
 **Purpose:** Build the default repository from settings.
 
 **Why it exists:** Pages need a simple way to get a repository without duplicating client
 construction. A provider centralizes that wiring and makes it easy to replace in tests.
 
-**Planned contents:**
+**Current API:**
 
 ```python
+def build_repository(settings: Settings) -> BigQueryRepository: ...
 def get_repository() -> BigQueryRepository: ...
 ```
 
+- `build_repository(settings)` constructs a repository from an explicit `Settings`
+  instance, which is useful in tests.
+- `get_repository()` uses `get_settings()` and caches the resulting repository with
+  `functools.lru_cache`.
+
 **Design decisions:**
 
-- Cache the repository with `functools.lru_cache` (or equivalent) so one instance/client
-  is reused per process.
+- Cache the repository so one instance/client is reused per process.
 - Keep construction lazy.
 - Avoid module-level network calls or credential reads.
-- In tests, monkeypatch the provider or inject a fake repository.
+- In tests, call `get_repository.cache_clear()` or inject a fake repository.
 
 **Alternative:** `create_app()` can accept an optional repository for dependency
 injection. Either approach is acceptable; do not create clients inside page modules.

@@ -38,7 +38,7 @@ Usage::
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import lru_cache
 
 from dash_app.data.errors import ConfigurationError
@@ -140,17 +140,8 @@ class Settings:
             cache_ttl_seconds=_positive_int_env("CACHE_TTL_SECONDS", 300),
         )
 
-    @classmethod
-    @lru_cache(maxsize=None)
-    def _get_settings(cls) -> Settings:
-        """Return a singleton instance of ``Settings``.
 
-        The cache ensures that configuration is parsed only once per process.
-        If you need to reload the settings, call ``_get_settings.cache_clear()``.
-        """
-        return cls.from_env()
-
-    @staticmethod
-    def get_settings() -> Settings:
-        """Public accessor for the default ``Settings`` instance."""
-        return Settings._get_settings()
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return the process-wide cached ``Settings`` instance."""
+    return Settings.from_env()
