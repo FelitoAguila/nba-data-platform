@@ -21,6 +21,7 @@ dash_app/src/dash_app/
     ├── errors.py        # data-layer exception hierarchy
     ├── client.py        # BigQuery client + query execution
     ├── models.py        # typed result contracts
+    ├── repository.py    # high-level data API + caching
     ├── placeholder.py   # fake in-memory data for the template pages
     └── queries/
         ├── __init__.py  # query-builder package marker
@@ -28,17 +29,16 @@ dash_app/src/dash_app/
         └── gamelogs.py  # gamelogs SQL builders (home summary)
 ```
 
-`settings.py`, `errors.py`, `client.py`, `models.py`, the shared query helpers, and the
-first gamelogs query builder are implemented. The Dash app still uses `placeholder.py`
-for the home, browse, and detail pages; the repository and remaining query builders are
-not implemented yet.
+`settings.py`, `errors.py`, `client.py`, `models.py`, `repository.py`, the shared query
+helpers, and the first gamelogs query builder are implemented. The Dash app still uses
+`placeholder.py` for the home, browse, and detail pages; the remaining query builders and
+app wiring are not implemented yet.
 
 ### Planned next
 
 ```text
 dash_app/src/dash_app/
 └── data/
-    ├── repository.py
     ├── provider.py
     ├── check.py
     └── queries/
@@ -460,38 +460,39 @@ convert the query result into this model.
 
 ---
 
-### `repository.py` (planned)
+### `repository.py` (current)
 
 **Purpose:** Provide the application’s high-level data API.
 
-**Why it exists:** Pages should ask for domain concepts (`home_summary`,
-`season_points`), not construct SQL or know table names. The repository is the seam
-between the Dash layer and the data source.
+**Why it exists:** Pages should ask for domain concepts (`home_summary`), not construct
+SQL or know table names. The repository is the seam between the Dash layer and the data
+source.
 
-**Planned contents:**
+**Current API:**
 
 ```python
 class BigQueryRepository:
     def home_summary(self, *, force: bool = False) -> HomeSummary: ...
-    def season_points(self, *, force: bool = False) -> pd.DataFrame: ...
+    def clear_cache(self) -> None: ...
 ```
+
+`season_points()` will be added when its query builder exists.
 
 **Responsibilities:**
 
 - choose the correct query builder;
-- pass validated table identifiers;
+- pass the validated table identifier from `queries.common`;
 - execute through `BigQueryRunner`;
-- map rows to models;
+- map the result DataFrame into `HomeSummary`;
 - cache small results with a TTL;
-- translate data errors into the data-layer hierarchy;
-- expose a `force=True` path for bypassing the cache (useful for tests/manual refresh).
+- expose `force=True` to bypass the cache;
+- expose `clear_cache()` for tests and manual refresh.
 
 **Caching design:**
 
 - Use `cachetools.TTLCache`.
 - Protect it with a `threading.Lock` because Dash/Flask may serve requests from multiple
   threads.
-- Cache the home summary and season chart separately.
 - Include the table identity in the cache key so changing configuration does not return
   stale data from a different table.
 - Do not cache large SQL Explorer result sets indefinitely.
@@ -1057,7 +1058,6 @@ Avoid these:
   mart exists.
 - Decide whether to keep a `DATA_SOURCE=placeholder` fallback for UI development.
 - Decide when to introduce gold-layer table names in configuration.
-- Add `cachetools` to `dash_app/pyproject.toml` when implementing repository caching.
 - Add the remaining planned modules and their unit tests.
 - Add the optional connection smoke check.
 - Replace placeholder home stats/chart with real repository data.
