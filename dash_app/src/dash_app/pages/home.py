@@ -35,7 +35,7 @@ def layout() -> html.Div:
     frame = placeholder.records()
     stats = stat_grid(
         [
-            stat_card("Total records", len(frame), icon="fa-solid fa-database"),
+            stat_card("Total games", 49117, icon="fa-solid fa-database"),
             stat_card("Categories", frame["category"].nunique(), icon="fa-solid fa-layer-group"),
             stat_card("Active", int((frame["status"] == "Active").sum()), icon="fa-solid fa-bolt"),
             stat_card("Avg. score", round(frame["score"].mean(), 2), icon="fa-solid fa-chart-line"),

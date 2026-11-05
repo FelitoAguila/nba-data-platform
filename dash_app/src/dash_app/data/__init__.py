@@ -1,0 +1,28 @@
+"""Data access layer for the NBA Analytics Dash app.
+
+This package isolates the Dash UI from the systems that provide data. Pages and
+callbacks should call high-level repository functions instead of importing Google
+Cloud libraries or writing SQL.
+
+Current modules:
+    placeholder: fake in-memory data used by the template pages.
+
+Planned modules:
+    settings:   typed environment configuration.
+    errors:     data-layer exception hierarchy.
+    client:     BigQuery client creation and query execution.
+    models:     typed result objects.
+    repository: high-level data API and caching.
+    provider:   default repository construction.
+    queries/:   pure SQL builders grouped by dataset.
+
+Design rules:
+    - Do not import Dash or Plotly from this package.
+    - Do not read environment variables outside ``settings``.
+    - Do not put SQL outside ``queries/``.
+    - Do not create clients or make network calls at import time.
+    - Never read, scan, copy, or print ``secrets/service-account.json``.
+
+See ``README.md`` in this directory for the full architecture and file-by-file
+reference.
+"""

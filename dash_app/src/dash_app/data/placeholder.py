@@ -1,6 +1,37 @@
-"""Neutral placeholder data so the template runs out of the box.
+"""Fake in-memory data used by the template pages.
 
-Replace this module (or the functions it exposes) with your real data source.
+Purpose
+-------
+Keep the original Dash template runnable without BigQuery credentials or network
+access. The browse/list/detail pages and the current home page use these records
+while the real data layer is being built.
+
+Important
+---------
+This is **not real NBA data**. Do not use these values for analytics, products,
+or feature decisions.
+
+Current users
+-------------
+- ``pages/home.py`` (until replaced with repository data)
+- ``pages/list.py``
+- ``pages/detail.py``
+- ``callbacks/search.py``
+
+Future role
+-----------
+Keep this module for UI-only development and component tests. Real-data pages
+should call ``data.repository`` instead. If a global placeholder mode is added,
+make it an explicit setting; never silently fall back to fake data in production.
+
+Public API
+----------
+- ``records()``: cached pandas DataFrame of fake records.
+- ``get_record(record_id)``: one fake record as a dict, or ``None``.
+- ``categories()``: available fake categories.
+- ``statuses()``: available fake statuses.
+
+See ``README.md`` in this directory for the data-layer architecture.
 """
 
 from __future__ import annotations
