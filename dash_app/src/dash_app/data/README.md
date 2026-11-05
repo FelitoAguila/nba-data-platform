@@ -20,12 +20,16 @@ dash_app/src/dash_app/
     ├── __init__.py      # package marker
     ├── errors.py        # data-layer exception hierarchy
     ├── client.py        # BigQuery client + query execution
-    └── placeholder.py   # fake in-memory data for the template pages
+    ├── placeholder.py   # fake in-memory data for the template pages
+    └── queries/
+        ├── __init__.py  # query-builder package marker
+        └── common.py    # shared SQL-building helpers
 ```
 
-`settings.py`, `errors.py`, and `client.py` are implemented. The Dash app still uses
-`placeholder.py` for the home, browse, and detail pages; the repository and query
-builders that will replace it are not implemented yet.
+`settings.py`, `errors.py`, `client.py`, and the shared query helpers are implemented.
+The Dash app still uses `placeholder.py` for the home, browse, and detail pages; the
+repository and dataset-specific query builders that will replace it are not implemented
+yet.
 
 ### Planned next
 
@@ -37,8 +41,6 @@ dash_app/src/dash_app/
     ├── provider.py
     ├── check.py
     └── queries/
-        ├── __init__.py
-        ├── common.py
         ├── gamelogs.py
         └── leagueleaders.py
 ```
@@ -595,32 +597,41 @@ queries.
 
 ---
 
-### `queries/__init__.py` (planned)
+### `queries/__init__.py` (current)
 
 **Purpose:** Marks the query-builder subpackage.
 
 **Why it exists:** SQL builders are grouped together and kept separate from execution
 and UI concerns.
 
-**Recommended:** Keep it side-effect free.
+**Current state:** Contains only a package docstring. Keep it side-effect free.
 
 ---
 
-### `queries/common.py` (planned)
+### `queries/common.py` (current)
 
-**Purpose:** Hold shared SQL helpers and allowlists.
+**Purpose:** Hold shared SQL helpers, allowlists, and data-quirk expressions.
 
-**Why it exists:** Multiple query builders need the same table qualification, date/season
-normalization, and stat-column validation. Duplicating those rules causes drift.
+**Why it exists:** Multiple query builders need the same table qualification,
+identifier validation, stat-column validation, and date/player handling. Duplicating
+those rules causes drift and makes SQL injection mistakes more likely.
 
-**Planned responsibilities:**
+**Current responsibilities:**
 
-- build and validate fully qualified table identifiers;
-- validate dataset/table names;
-- define allowed stat columns and their SQL expressions;
-- provide date/season normalization helpers once the real formats are confirmed;
-- provide small helpers for safe parameter construction;
-- centralize shared SQL snippets/CTEs where useful.
+- build and validate fully qualified table identifiers
+  (`qualified_table`, `gamelogs_table_id`, `leagueleaders_dataset_id`,
+  `leagueleaders_table_id`);
+- validate project/dataset/table/alias identifiers;
+- define the allowed gamelogs stats (`GAMELOGS_STAT_COLUMNS`) and validate stat names
+  with `stat_column`;
+- provide `team_stat_expression` for correct team-level aggregation, including
+  recomputing percentages from makes and attempts;
+- map highest/lowest to SQL sort directions with `sort_direction`;
+- encode known data quirks:
+  - `parsed_game_date` uses `SAFE_CAST(GAME_DATE AS DATE)`;
+  - `player_id_expression` casts `PLAYER_ID` from FLOAT to INT64;
+  - `minutes_played_filter` excludes DNP rows with `MIN > 0`;
+- validate SQL aliases before using them as column prefixes.
 
 **Important data facts:**
 
@@ -630,7 +641,7 @@ normalization, and stat-column validation. Duplicating those rules causes drift.
 - `leagueleaders` table names use `season_YYYY-YY`.
 - There is no team game-log table; team stats must be aggregated from player rows.
 
-**What it must not do:** Execute SQL or import Dash.
+**What it must not do:** Execute SQL, import the BigQuery client, or import Dash.
 
 ---
 

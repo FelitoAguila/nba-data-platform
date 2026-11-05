@@ -33,7 +33,9 @@ src/dash_app/
 ├── data/
 │   ├── client.py     # BigQuery client + query execution
 │   ├── errors.py     # data-layer exception hierarchy
-│   └── placeholder.py
+│   ├── placeholder.py
+│   └── queries/
+│       └── common.py # shared SQL-building helpers
 └── assets/           # theme.css + logo.svg
 
 ```
@@ -89,5 +91,6 @@ def layout(record_id: str):
 ## Data
 
 Environment configuration is read by `settings.py`. The BigQuery execution layer lives
-in `data/client.py`; query builders and the repository are planned. Existing home,
-browse, and detail pages still use fake data from `data/placeholder.py`.
+in `data/client.py`, and shared SQL helpers live in `data/queries/common.py`. Dataset-
+specific query builders and the repository are planned. Existing home, browse, and
+detail pages still use fake data from `data/placeholder.py`.
