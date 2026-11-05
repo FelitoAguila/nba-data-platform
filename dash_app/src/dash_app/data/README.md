@@ -24,7 +24,6 @@ dash_app/src/dash_app/
     ├── repository.py    # high-level data API + caching
     ├── provider.py      # default repository construction
     ├── check.py         # connection smoke test
-    ├── placeholder.py   # fake in-memory data for the template pages
     └── queries/
         ├── __init__.py  # query-builder package marker
         ├── common.py    # shared SQL-building helpers
@@ -33,8 +32,8 @@ dash_app/src/dash_app/
 
 `settings.py`, `errors.py`, `client.py`, `models.py`, `repository.py`, `provider.py`,
 `check.py`, the shared query helpers, and the first gamelogs query builder are
-implemented. The Dash app still uses `placeholder.py` for the home, browse, and detail
-pages; the remaining query builders and app wiring are not implemented yet.
+implemented. The home page now reads its dataset summary from BigQuery. Remaining query
+builders and datasets are not implemented yet.
 
 ### Planned next
 
@@ -45,9 +44,8 @@ dash_app/src/dash_app/
         └── leagueleaders.py
 ```
 
-The first real feature will be the home page reading aggregate statistics from BigQuery;
-the season chart comes next. Later features include the Stat Finder and the Data
-Explorer/SQL.
+The home page is connected to the gamelogs summary. The season chart, League Leaders
+dataset, Stat Finder, and Data Explorer/SQL are next.
 
 ---
 
@@ -577,44 +575,6 @@ unnecessarily.
 
 ---
 
-### `placeholder.py` (current)
-
-**Purpose:** Provide fake in-memory data so the template UI runs without a database.
-
-**Why it exists:**
-
-- The original template needed to run out of the box.
-- UI development should not require BigQuery credentials.
-- Some pages (`/browse`, `/browse/<id>`) still depend on it.
-
-**Current API:**
-
-| Function | Purpose |
-|---|---|
-| `records()` | Return a cached pandas DataFrame of fake records |
-| `get_record(record_id)` | Return one fake record or `None` |
-| `categories()` | Return available fake categories |
-| `statuses()` | Return available fake statuses |
-
-**Current users:**
-
-- `pages/home.py` (until replaced with real data)
-- `pages/list.py`
-- `pages/detail.py`
-- `callbacks/search.py`
-
-**Important:** None of this is real NBA data. Do not use these values for analytics or
-feature decisions.
-
-**Future role:** Keep it for UI-only development and component tests. Real-data pages
-should call the repository instead. If a global placeholder mode is added, make it an
-explicit setting; never silently fall back to fake data in production.
-
-**What it must not do:** Pretend to be the real data source or leak into real-data
-queries.
-
----
-
 ### `queries/__init__.py` (current)
 
 **Purpose:** Marks the query-builder subpackage.
@@ -1053,7 +1013,7 @@ Avoid these:
 - Silently falling back to fake data in production.
 - Logging credentials or full environment dumps.
 - Reading or scanning `secrets/service-account.json`.
-- Putting placeholder data into real analytical queries.
+- Putting fake or sample data into real analytical queries.
 
 ---
 
@@ -1079,8 +1039,7 @@ Avoid these:
 - Confirm exact `GAME_DATE` and `SEASON_ID` formats with read-only queries.
 - Confirm whether team leaderboards may use “sum of player box score” until a team-game
   mart exists.
-- Decide whether to keep a `DATA_SOURCE=placeholder` fallback for UI development.
 - Decide when to introduce gold-layer table names in configuration.
 - Add tests for the remaining planned modules.
 - Run the live BigQuery integration test when credentials are available.
-- Replace placeholder home stats/chart with real repository data.
+- Add the season chart and the League Leaders dataset.

@@ -52,9 +52,9 @@ src/dash_app/
 ├── config.py         # UI branding, theme tokens, navigation
 ├── settings.py       # environment / BigQuery configuration
 ├── utils.py          # is_active() helper
-├── components/       # shell, navbar, sidenav, page header, footer, search, cards, Bulma helpers
+├── components/       # shell, navbar, sidenav, page header, footer, search, cards, datasets, Bulma helpers
 ├── pages/            # page layouts + registry
-├── callbacks/        # navigation, search, sidenav, theme
+├── callbacks/        # navigation, sidenav, theme
 ├── data/
 │   ├── client.py     # BigQuery client + query execution
 │   ├── errors.py     # data-layer exception hierarchy
@@ -62,7 +62,6 @@ src/dash_app/
 │   ├── repository.py # high-level data API + caching
 │   ├── provider.py   # default repository construction
 │   ├── check.py      # BigQuery connection smoke test
-│   ├── placeholder.py
 │   └── queries/
 │       ├── common.py    # shared SQL-building helpers
 │       └── gamelogs.py  # gamelogs SQL builders (home summary)
@@ -103,13 +102,8 @@ src/dash_app/
 
 ### Dynamic routes
 
-`/browse/<id>` is served by a `DynamicRoute` in the registry. Its layout receives the
-remaining path segment:
-
-```python
-def layout(record_id: str):
-    ...
-```
+If a page needs a URL parameter, add a `DynamicRoute` in the registry. Its layout
+receives the remaining path segment.
 
 ## Customising the look
 
@@ -124,6 +118,6 @@ Environment configuration is read by `settings.py`. The BigQuery execution layer
 in `data/client.py`, shared SQL helpers live in `data/queries/common.py`, the first
 gamelogs query builder lives in `data/queries/gamelogs.py`, typed results live in
 `data/models.py`, the repository API lives in `data/repository.py`, default wiring lives
-in `data/provider.py`, and `data/check.py` provides a connection smoke test. Remaining
-query builders are planned. Existing home, browse, and detail pages still use fake data
-from `data/placeholder.py`.
+in `data/provider.py`, and `data/check.py` provides a connection smoke test. The home
+page reads the gamelogs dataset from BigQuery and renders its summary card. Remaining
+query builders and datasets are planned.
