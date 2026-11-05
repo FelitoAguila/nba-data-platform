@@ -23,13 +23,14 @@ dash_app/src/dash_app/
     ├── placeholder.py   # fake in-memory data for the template pages
     └── queries/
         ├── __init__.py  # query-builder package marker
-        └── common.py    # shared SQL-building helpers
+        ├── common.py    # shared SQL-building helpers
+        └── gamelogs.py  # gamelogs SQL builders (home summary)
 ```
 
-`settings.py`, `errors.py`, `client.py`, and the shared query helpers are implemented.
-The Dash app still uses `placeholder.py` for the home, browse, and detail pages; the
-repository and dataset-specific query builders that will replace it are not implemented
-yet.
+`settings.py`, `errors.py`, `client.py`, the shared query helpers, and the first
+gamelogs query builder are implemented. The Dash app still uses `placeholder.py` for the
+home, browse, and detail pages; the repository and remaining query builders are not
+implemented yet.
 
 ### Planned next
 
@@ -41,12 +42,12 @@ dash_app/src/dash_app/
     ├── provider.py
     ├── check.py
     └── queries/
-        ├── gamelogs.py
         └── leagueleaders.py
 ```
 
-The first real feature will be the home page reading aggregate statistics and a season
-chart from BigQuery. Later features include the Stat Finder and the Data Explorer/SQL.
+The first real feature will be the home page reading aggregate statistics from BigQuery;
+the season chart comes next. Later features include the Stat Finder and the Data
+Explorer/SQL.
 
 ---
 
@@ -645,7 +646,7 @@ those rules causes drift and makes SQL injection mistakes more likely.
 
 ---
 
-### `queries/gamelogs.py` (planned)
+### `queries/gamelogs.py` (current)
 
 **Purpose:** Build SQL for the `gamelogs_regular_season` dataset.
 
@@ -653,35 +654,34 @@ those rules causes drift and makes SQL injection mistakes more likely.
 query the same table. Keeping their SQL together makes patterns and performance
 considerations visible.
 
-**Initial planned builders:**
+**Current builders:**
 
 ```python
 def home_summary_sql(table_id: str) -> str: ...
-def season_points_sql(table_id: str) -> str: ...
 ```
 
-**Home summary responsibilities:**
+`home_summary_sql` returns one aggregate query for the home-page cards:
 
 - count player-game rows;
 - count distinct games, players, teams, and seasons;
 - find first/last game dates.
 
-**Season chart responsibilities:**
+It uses `queries/common.py` for the parsed date expression and the `PLAYER_ID` cast.
 
-- group by normalized season;
-- sum points (or another metric);
-- return data suitable for a bar chart.
+**Planned builders:**
 
-**Future builders:**
+```python
+def season_points_sql(table_id: str) -> str: ...
+```
 
-- player-game stat extremes;
-- team-game aggregates;
-- date/season filters;
-- percentage stats with minimum attempts.
+Later builders will add player-game stat extremes, team-game aggregates, date/season
+filters, and percentage stats with minimum attempts.
 
 **Rules:**
 
 - Pure functions returning SQL.
+- `table_id` must come from a validated source such as
+  `common.gamelogs_table_id(settings)`.
 - No user input interpolated into SQL text.
 - Validate stat names and directions via allowlists.
 - Keep `MIN > 0` and minimum-attempt rules explicit.

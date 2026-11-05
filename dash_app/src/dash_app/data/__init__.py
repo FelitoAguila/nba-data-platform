@@ -7,14 +7,15 @@ Cloud libraries or writing SQL.
 Current modules:
     errors:     data-layer exception hierarchy.
     client:     BigQuery client creation and query execution.
-    queries:    shared SQL helpers in ``queries/common.py``.
+    queries:    shared SQL helpers in ``queries/common.py`` and gamelogs builders in
+                ``queries/gamelogs.py``.
     placeholder: fake in-memory data used by the template pages.
 
 Planned modules:
     models:     typed result objects.
     repository: high-level data API and caching.
     provider:   default repository construction.
-    queries/gamelogs, queries/leagueleaders: dataset-specific SQL builders.
+    queries/leagueleaders: league-leaders SQL builders.
 
 Configuration:
     dash_app.settings holds the typed environment configuration. It lives at the
