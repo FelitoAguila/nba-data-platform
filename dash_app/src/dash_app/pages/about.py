@@ -12,7 +12,7 @@ _OVERVIEW = f"""
 
 {config.APP_DESCRIPTION}
 
-This template mirrors the general look and feel of the
+This platform mirrors the general look and feel of the
 [Materials Project](https://materialsproject.org) website:
 
 - a dark navy **top navbar** with brand, links, About dropdown and theme toggle
@@ -28,8 +28,9 @@ This template mirrors the general look and feel of the
 2. Register it in `pages/registry.py`.
 3. Add a navigation entry in `config.py`.
 
-Everything is content-agnostic: swap the placeholder data in
-`data/placeholder.py` for your own and restyle via `assets/theme.css`.
+The platform is powered by NBA data stored in BigQuery. The home page presents the
+available datasets and their summary statistics; more analytical features will be
+added over time.
 """
 
 

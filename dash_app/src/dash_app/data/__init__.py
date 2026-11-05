@@ -13,7 +13,6 @@ Current modules:
     check:      connection smoke test.
     queries:    shared SQL helpers in ``queries/common.py`` and gamelogs builders in
                 ``queries/gamelogs.py``.
-    placeholder: fake in-memory data used by the template pages.
 
 Planned modules:
     queries/leagueleaders: league-leaders SQL builders.

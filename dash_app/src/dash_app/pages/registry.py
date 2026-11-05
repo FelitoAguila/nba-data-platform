@@ -1,7 +1,7 @@
 """Page registry: maps URL paths to page layouts.
 
 To add a page, create a module exposing a ``layout()`` function and register it
-here. Dynamic routes (e.g. ``/browse/<id>``) receive the remaining path segment.
+here. Dynamic routes receive the remaining path segment.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from . import about, detail, features, home, list as list_page, not_found
+from . import about, features, home, not_found
 
 
 @dataclass(frozen=True)
@@ -35,14 +35,11 @@ class DynamicRoute:
 
 STATIC_PAGES: dict[str, Page] = {
     "/": Page("Dashboard", "/", home.layout),
-    "/browse": Page("Browse", "/browse", list_page.layout),
     "/about": Page("About", "/about", about.layout),
     "/features": Page("Features", "/features", features.layout),
 }
 
-DYNAMIC_ROUTES: list[DynamicRoute] = [
-    DynamicRoute("/browse/", "Record detail", "/browse", detail.layout),
-]
+DYNAMIC_ROUTES: list[DynamicRoute] = []
 
 
 @dataclass(frozen=True)
