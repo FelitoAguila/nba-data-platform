@@ -25,22 +25,24 @@ No real BigQuery connection exists yet.
 ### Planned next
 
 ```text
-dash_app/src/dash_app/data/
-├── README.md
-├── __init__.py
+dash_app/src/dash_app/
 ├── settings.py           # typed environment configuration
-├── errors.py             # data-layer exception hierarchy
-├── client.py             # BigQuery client + query execution
-├── models.py             # typed domain results (e.g. HomeSummary)
-├── repository.py         # high-level data API + caching
-├── provider.py           # builds the default repository
-├── check.py              # optional connection smoke test
-├── placeholder.py        # current fake data, kept for UI development
-└── queries/
-    ├── __init__.py
-    ├── common.py         # shared SQL helpers / allowlists / table validation
-    ├── gamelogs.py       # gamelogs query builders
-    └── leagueleaders.py  # league-leaders query builders (future)
+└── src/dash_app/
+    ├── data/
+    │   ├── README.md
+    │   ├── __init__.py      # package marker
+    │   └── placeholder.py   # fake in-memory data for the template pages
+    ├── errors.py
+    ├── client.py
+    ├── models.py
+    ├── repository.py
+    ├── provider.py
+    ├── check.py
+    └── queries/
+        ├── __init__.py
+        ├── common.py
+        ├── gamelogs.py
+        └── leagueleaders.py
 ```
 
 The first real feature will be the home page reading aggregate statistics and a season
@@ -125,7 +127,7 @@ The repository boundary means the UI can stay the same.
 
 #### 3.4 Configuration safety
 
-Environment variables are read and validated in one place (`settings.py`). Missing or
+Environment variables are read and validated in one place (`dash_app/src/dash_app/settings.py`). Missing or
 invalid configuration fails with a clear error instead of producing confusing failures
 deep inside a callback.
 
@@ -171,7 +173,7 @@ pages / callbacks / components  →  data/repository.py  →  data/queries/*  �
 - Table names come from validated settings, never from UI code.
 - User-supplied values must be query parameters, never string concatenation.
 - The repository returns typed models or pandas DataFrames, not raw BigQuery rows.
-- `settings.py` may be imported by both the Dash layer and the data layer, but it must
+- `dash_app/src/dash_app/settings.py` may be imported by both the Dash layer and the data layer, but it must
   remain framework-agnostic.
 
 ### What does not belong in the data layer
@@ -264,7 +266,7 @@ not configured.
 
 ---
 
-### `settings.py` (planned)
+### `settings.py` (planned, at `dash_app/src/dash_app/settings.py`)
 
 **Purpose:** Read, validate, and expose application configuration.
 
@@ -694,7 +696,7 @@ column instead of many `UNION ALL` branches in the app.
 
 ### 7.1 Configuration is validated once
 
-All environment reads live in `settings.py`. If a required value is missing, the app
+All environment reads live in `dash_app/src/dash_app/settings.py`. If a required value is missing, the app
 fails with a clear `ConfigurationError` instead of a confusing BigQuery authentication
 error later.
 
