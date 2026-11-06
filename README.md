@@ -110,7 +110,6 @@ nba-platform/
 ├── dash_app/     # Dash web app and typed data layer
 ├── pipelines/    # Planned data ingestion and transformation pipelines
 ├── notebooks/    # Local exploration (gitignored)
-├── docs/         # Documentation
 ├── sample-data/  # Local schema/data samples (gitignored)
 └── secrets/      # Local credentials (gitignored)
 ```

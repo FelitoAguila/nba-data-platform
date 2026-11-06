@@ -17,6 +17,9 @@ def test_about_page_renders_project_story_and_links() -> None:
     assert "Materials Project" in payload
     assert "What you can do" in payload
     assert "Game Logs — Regular Season" in payload
+    assert "Since 1983" in payload
+    assert "View live summary" in payload
+    assert "1,013,087" not in payload
     assert "Daily Historic Leaders" in payload
     assert "How it works" in payload
     assert "data engineering and analytics" in payload

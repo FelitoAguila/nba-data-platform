@@ -159,15 +159,25 @@ def _main_content() -> list[object]:
                         ),
                         b.tags(
                             [
-                                b.tag("1983–2026", color="primary", rounded=True, light=True),
-                                b.tag("1,013,087 records", color="info", rounded=True, light=True),
-                                b.tag("49,117 games", color="info", rounded=True, light=True),
+                                b.tag("Since 1983", color="primary", rounded=True, light=True),
                                 b.tag("Player-game grain", color="info", rounded=True, light=True),
+                                b.tag("Regular season", color="info", rounded=True, light=True),
+                                b.tag("Box scores", color="info", rounded=True, light=True),
                             ],
                             className="mp-about-tags",
                         ),
                         html.P(
-                            "Data via NBA Stats / nba_api. Not affiliated with the NBA.",
+                            "Live coverage and summary statistics are shown on the home page.",
+                            className="mp-about-disclaimer",
+                        ),
+                        b.button(
+                            "View live summary",
+                            href="/",
+                            color="light",
+                            rounded=True,
+                        ),
+                        html.P(
+                            config.FOOTER_DISCLAIMER,
                             className="mp-about-disclaimer",
                         ),
                     ],

@@ -53,6 +53,7 @@ src/dash_app/
 ├── settings.py       # environment / BigQuery configuration
 ├── utils.py          # is_active() helper
 ├── components/       # shell, navbar, sidenav, page header, footer, search, cards, datasets, Bulma helpers
+├── features/         # feature catalog and feature modules
 ├── pages/            # page layouts + registry
 ├── callbacks/        # navigation, sidenav, theme
 ├── data/
@@ -64,10 +65,12 @@ src/dash_app/
 │   ├── check.py      # BigQuery connection smoke test
 │   └── queries/
 │       ├── common.py    # shared SQL-building helpers
-│       └── gamelogs.py  # gamelogs SQL builders (home summary)
+│       └── gamelogs.py  # gamelogs SQL builders (summary + stat leaders)
 └── assets/           # theme.css + logo.svg
 
 ```
+
+Tests live in `tests/` with unit tests and an opt-in BigQuery integration test.
 
 ## Adding a page
 
@@ -100,6 +103,20 @@ src/dash_app/
 4. **Add callbacks** (optional) in `src/dash_app/callbacks/` and register them in
    `callbacks/__init__.py`.
 
+## Adding a feature
+
+Feature pages are catalog-driven:
+
+1. Create a module in `src/dash_app/features/` exposing `layout()` and
+   `register_callbacks(app)`.
+2. Add a `Feature` entry to `src/dash_app/features/catalog.py` with its key, title,
+   description, route, icon, layout, and callback registration function.
+3. Add query-builder and repository support if the feature needs new data.
+4. Add tests.
+
+The catalog automatically drives the Features page, sidebar links, routes, and
+callback registration.
+
 ### Dynamic routes
 
 If a page needs a URL parameter, add a `DynamicRoute` in the registry. Its layout
@@ -115,9 +132,11 @@ receives the remaining path segment.
 ## Data
 
 Environment configuration is read by `settings.py`. The BigQuery execution layer lives
-in `data/client.py`, shared SQL helpers live in `data/queries/common.py`, the first
-gamelogs query builder lives in `data/queries/gamelogs.py`, typed results live in
+in `data/client.py`, shared SQL helpers live in `data/queries/common.py`, and the gamelogs
+query builders live in `data/queries/gamelogs.py`. Typed results live in
 `data/models.py`, the repository API lives in `data/repository.py`, default wiring lives
-in `data/provider.py`, and `data/check.py` provides a connection smoke test. The home
-page reads the gamelogs dataset from BigQuery and renders its summary card. Remaining
-query builders and datasets are planned.
+in `data/provider.py`, and `data/check.py` provides a connection smoke test.
+
+The home page reads the gamelogs dataset summary from BigQuery. Daily Historic Leaders
+uses the same data layer for date-filtered stat leader queries. Additional datasets and
+analyses are planned.

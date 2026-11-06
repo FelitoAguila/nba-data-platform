@@ -512,6 +512,10 @@ html[data-theme="dark"] .mp-dataset-badge {
   font-size: 0.78rem;
 }
 
+.mp-about-data-card .button {
+  margin-top: 0.75rem;
+}
+
 .mp-about-arch-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -617,15 +621,6 @@ html[data-theme="dark"] .mp-dataset-badge {
 
 .mp-footer-brand {
   max-width: 420px;
-}
-
-.mp-footer-eyebrow {
-  margin: 0 0 0.5rem;
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .mp-footer-brand-row {

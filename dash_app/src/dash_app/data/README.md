@@ -27,13 +27,14 @@ dash_app/src/dash_app/
     └── queries/
         ├── __init__.py  # query-builder package marker
         ├── common.py    # shared SQL-building helpers
-        └── gamelogs.py  # gamelogs SQL builders (home summary)
+        └── gamelogs.py  # gamelogs SQL builders (summary + stat leaders)
 ```
 
 `settings.py`, `errors.py`, `client.py`, `models.py`, `repository.py`, `provider.py`,
-`check.py`, the shared query helpers, and the first gamelogs query builder are
-implemented. The home page now reads its dataset summary from BigQuery. Remaining query
-builders and datasets are not implemented yet.
+`check.py`, the shared query helpers, and both gamelogs query builders are implemented.
+The home page reads its dataset summary from BigQuery, and Daily Historic Leaders uses
+the same data layer for date-filtered stat leader queries. Remaining query builders and
+datasets are not implemented yet.
 
 ### Planned next
 
@@ -44,8 +45,8 @@ dash_app/src/dash_app/
         └── leagueleaders.py
 ```
 
-The home page is connected to the gamelogs summary. The season chart, League Leaders
-dataset, Stat Finder, and Data Explorer/SQL are next.
+The season chart, League Leaders dataset, additional stat-finder tools, and Data
+Explorer/SQL are next.
 
 ---
 
@@ -191,7 +192,7 @@ the numbers, not the visualization.
 
 ## 5. Request flow: home page example
 
-Planned flow:
+Home page flow:
 
 ```text
 1. User opens "/"
@@ -203,12 +204,13 @@ Planned flow:
    b. client.py runs the query with parameters, byte limit, and timeout
    c. Repository converts the row into a HomeSummary model
    d. Repository stores the model in its cache
-6. home.layout() builds stat cards from the HomeSummary
+6. home.layout() builds the dataset showcase card from the HomeSummary
 7. The page is rendered
 ```
 
-For the season chart, the same flow returns a pandas DataFrame, which the page converts
-into a Plotly figure.
+A similar flow powers Daily Historic Leaders: the feature callback calls
+`player_stat_leaders()`, the repository executes `player_stat_leaders_sql()`, and the
+feature converts the returned leader rows into stat cards.
 
 ### Why this flow
 
@@ -471,6 +473,14 @@ source.
 ```python
 class BigQueryRepository:
     def home_summary(self, *, force: bool = False) -> HomeSummary: ...
+    def player_stat_leaders(
+        self,
+        stat_columns: Sequence[str],
+        *,
+        year: int | None = None,
+        month: int | None = None,
+        day: int | None = None,
+    ) -> pd.DataFrame: ...
     def clear_cache(self) -> None: ...
 ```
 
@@ -481,9 +491,10 @@ class BigQueryRepository:
 - choose the correct query builder;
 - pass the validated table identifier from `queries.common`;
 - execute through `BigQueryRunner`;
-- map the result DataFrame into `HomeSummary`;
-- cache small results with a TTL;
-- expose `force=True` to bypass the cache;
+- map the home-summary result DataFrame into `HomeSummary`;
+- return leader rows as a DataFrame for the Daily Historic Leaders feature;
+- cache small home-summary results with a TTL;
+- expose `force=True` to bypass the home-summary cache;
 - expose `clear_cache()` for tests and manual refresh.
 
 **Caching design:**
@@ -627,23 +638,28 @@ those rules causes drift and makes SQL injection mistakes more likely.
 
 **Purpose:** Build SQL for the `gamelogs_regular_season` dataset.
 
-**Why it exists:** Home-page metrics, the future Stat Finder, and other features all
-query the same table. Keeping their SQL together makes patterns and performance
+**Why it exists:** Home-page metrics, Daily Historic Leaders, and future stat-finder
+tools all query the same table. Keeping their SQL together makes patterns and performance
 considerations visible.
 
 **Current builders:**
 
 ```python
 def home_summary_sql(table_id: str) -> str: ...
+def player_stat_leaders_sql(table_id: str, stat_columns: Sequence[str]) -> str: ...
 ```
 
-`home_summary_sql` returns one aggregate query for the home-page cards:
+`home_summary_sql` returns one aggregate query for the home-page dataset card:
 
 - count player-game rows;
 - count distinct games, players, teams, and seasons;
 - find first/last game dates.
 
-It uses `queries/common.py` for the parsed date expression and the `PLAYER_ID` cast.
+`player_stat_leaders_sql` returns date-filtered player-game rows ranked by each requested
+stat. It supports optional year/month/day filters and returns all players tied for first
+place in any requested stat.
+
+Both builders use `queries/common.py` for shared expressions and validation.
 
 **Planned builders:**
 
@@ -651,8 +667,7 @@ It uses `queries/common.py` for the parsed date expression and the `PLAYER_ID` c
 def season_points_sql(table_id: str) -> str: ...
 ```
 
-Later builders will add player-game stat extremes, team-game aggregates, date/season
-filters, and percentage stats with minimum attempts.
+Later builders will add team-game aggregates and percentage stats with minimum attempts.
 
 **Rules:**
 
@@ -853,11 +868,12 @@ Do not rely on string replacement alone to “sanitize” SQL.
 ### What is cached
 
 - Home summary (`HomeSummary`).
-- Season chart data (small DataFrame).
 - Future small metadata/options results (players, teams, seasons).
 
 ### What is not cached initially
 
+- Daily leader result sets; BigQuery's own result cache handles repeated identical
+  queries.
 - Large arbitrary SQL results.
 - User-specific results that may contain sensitive or rapidly changing data.
 - Anything whose memory footprint is not bounded.

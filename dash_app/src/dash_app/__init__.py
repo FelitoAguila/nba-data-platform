@@ -1,4 +1,4 @@
-"""dash-template: a reusable, content-agnostic Plotly Dash template."""
+"""NBA Analytics Dash application package."""
 
 from __future__ import annotations
 

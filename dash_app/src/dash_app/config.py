@@ -1,8 +1,8 @@
 """Application configuration.
 
-This is the primary file to edit when cloning the template: change the
-branding, theme tokens and navigation, then add page modules to
-``pages/registry.py``.
+This module holds branding, theme tokens, navigation, and shared project links
+for the NBA Analytics Dash app. Page modules are registered in
+``pages/registry.py``; feature pages are declared in ``features/catalog.py``.
 """
 
 from __future__ import annotations

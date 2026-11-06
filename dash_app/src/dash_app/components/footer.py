@@ -44,7 +44,6 @@ def _brand() -> html.Div:
     return html.Div(
         className="mp-footer-brand",
         children=[
-            html.P("Portfolio project", className="mp-footer-eyebrow"),
             html.Div(
                 [
                     html.Img(

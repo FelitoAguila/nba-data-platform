@@ -27,3 +27,4 @@ def test_footer_contains_sections_and_attribution() -> None:
     assert "feloaguila@gmail.com" not in payload
     assert "Architecture" not in payload
     assert "Data notes" not in payload
+    assert "Portfolio project" not in payload
