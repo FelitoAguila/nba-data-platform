@@ -10,7 +10,7 @@ from dash_app.features import daily_historic_leaders as feature
 
 
 def make_frame() -> pd.DataFrame:
-    return pd.DataFrame(
+    frame = pd.DataFrame(
         [
             {
                 "GAME_ID": "1",
@@ -65,6 +65,10 @@ def make_frame() -> pd.DataFrame:
             },
         ]
     )
+    frame["games"] = 1
+    frame["performances"] = 3
+    frame["game_date"] = date(2024, 1, 15)
+    return frame
 
 
 def test_leader_rows_includes_all_tied_leaders() -> None:
@@ -90,7 +94,9 @@ def test_format_value() -> None:
 
 
 def test_results_render_all_stats_and_ties() -> None:
-    payload = str(feature._results(make_frame(), date(2024, 1, 15)).to_plotly_json())
+    payload = str(
+        feature._results(make_frame(), "November 6 · all years").to_plotly_json()
+    )
 
     for label, _ in feature.LEADER_STATS:
         assert label in payload
@@ -99,6 +105,7 @@ def test_results_render_all_stats_and_ties() -> None:
     assert "Bob" in payload
     assert "game ·" in payload
     assert "player performances ·" in payload
+    assert "November 6 · all years" in payload
     assert "2024-01-15" in payload
 
 
@@ -120,24 +127,35 @@ def test_results_render_empty_state() -> None:
             "BLK",
             "FG3M",
             "FTM",
+            "games",
+            "performances",
+            "game_date",
         ]
     )
 
-    payload = str(feature._results(empty, date(2024, 1, 15)).to_plotly_json())
+    payload = str(feature._results(empty, "All games").to_plotly_json())
 
-    assert "No games on this date" in payload
+    assert "No matching games" in payload
 
 
-def test_layout_renders_initial_results(monkeypatch) -> None:
-    class FakeRepository:
-        def player_games_on_date(self, game_date):
-            return make_frame()
+def test_filter_label() -> None:
+    assert feature._int_or_none("all") is None
+    assert feature._int_or_none(None) is None
+    assert feature._int_or_none(2024) == 2024
+    assert feature._filter_label(None, None, None) == "All games"
+    assert feature._filter_label(2024, None, None) == "2024"
+    assert feature._filter_label(None, 11, 6) == "November 6 · all years"
+    assert feature._filter_label(2024, 11, 6) == "November 6, 2024"
+    assert feature._filter_label(None, 11, None) == "November · all years"
 
-    monkeypatch.setattr(feature, "get_repository", lambda: FakeRepository())
 
+def test_layout_renders_filters_and_prompt() -> None:
     payload = str(feature.layout().to_plotly_json())
 
     assert "Daily Historic Leaders" in payload
-    assert "Points" in payload
-    assert "Alice" in payload
+    assert "Choose your filters" in payload
+    assert "Year" in payload
+    assert "Month" in payload
+    assert "Day" in payload
+    assert "Search" in payload
     assert "/features/daily-historic-leaders" in payload

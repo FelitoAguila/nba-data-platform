@@ -8,6 +8,7 @@ of importing the BigQuery client or writing SQL.
 from __future__ import annotations
 
 import threading
+from collections.abc import Sequence
 from datetime import date, datetime
 
 import pandas as pd
@@ -19,7 +20,7 @@ from .client import BigQueryRunner
 from .errors import DataError
 from .models import HomeSummary
 from .queries.common import gamelogs_table_id
-from .queries.gamelogs import home_summary_sql, player_games_on_date_sql
+from .queries.gamelogs import home_summary_sql, player_stat_leaders_sql
 
 __all__ = ["BigQueryRepository"]
 
@@ -68,14 +69,28 @@ class BigQueryRepository:
 
         return summary
 
-    def player_games_on_date(self, game_date: date) -> pd.DataFrame:
-        """Return all player-game rows for a specific date."""
-        sql = player_games_on_date_sql(self._table_id)
-        params = [ScalarQueryParameter("game_date", "DATE", game_date)]
+    def player_stat_leaders(
+        self,
+        stat_columns: Sequence[str],
+        *,
+        year: int | None = None,
+        month: int | None = None,
+        day: int | None = None,
+    ) -> pd.DataFrame:
+        """Return tied single-game leaders for the requested stats.
+
+        All date filters are optional. ``None`` means "all" for that part.
+        """
+        sql = player_stat_leaders_sql(self._table_id, stat_columns)
+        params = [
+            ScalarQueryParameter("year", "INT64", year),
+            ScalarQueryParameter("month", "INT64", month),
+            ScalarQueryParameter("day", "INT64", day),
+        ]
         return self._runner.query_df(
             sql,
             params,
-            query_name="player_games_on_date",
+            query_name="player_stat_leaders",
         )
 
     def clear_cache(self) -> None:

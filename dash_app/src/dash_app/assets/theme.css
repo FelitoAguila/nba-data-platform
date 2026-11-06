@@ -808,6 +808,20 @@ a.mp-dash-card {
   margin-bottom: 0.35rem;
 }
 
+.mp-daily-search {
+  padding-top: 1.7rem;
+}
+
+.mp-daily-search .button {
+  width: 100%;
+}
+
+@media (max-width: 767px) {
+  .mp-daily-search {
+    padding-top: 0;
+  }
+}
+
 .mp-daily-summary {
   margin: 0 0 1.25rem;
   color: var(--mp-muted);

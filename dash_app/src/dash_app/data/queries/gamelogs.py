@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from textwrap import dedent
 
-from .common import minutes_played_filter, parsed_game_date, player_id_expression
+from .common import (
+    minutes_played_filter,
+    parsed_game_date,
+    player_id_expression,
+    stat_column,
+)
 
-__all__ = ["home_summary_sql", "player_games_on_date_sql"]
+__all__ = ["home_summary_sql", "player_stat_leaders_sql"]
 
 
 def home_summary_sql(table_id: str) -> str:
@@ -33,34 +39,74 @@ def home_summary_sql(table_id: str) -> str:
     ).strip()
 
 
-def player_games_on_date_sql(table_id: str) -> str:
-    """Return SQL for all player-game rows on a given date.
+def player_stat_leaders_sql(table_id: str, stat_columns: Sequence[str]) -> str:
+    """Return SQL for single-game stat leaders matching optional date filters.
 
-    The query expects a ``DATE`` query parameter named ``game_date``.
+    ``stat_columns`` are validated against the shared stat allowlist. The query
+    expects nullable ``INT64`` parameters named ``year``, ``month``, and ``day``.
+    Rows tied for the maximum value of each stat are returned.
     """
+    columns: list[str] = []
+    for stat in stat_columns:
+        column = stat_column(stat)
+        if column not in columns:
+            columns.append(column)
+
+    if not columns:
+        raise ValueError("At least one stat column is required.")
+
     date_expr = parsed_game_date()
     minutes_filter = minutes_played_filter()
 
+    select_columns = [
+        "GAME_ID",
+        f"{date_expr} AS game_date",
+        "PLAYER_NAME",
+        "TEAM_ABBREVIATION",
+        "MATCHUP",
+        "WL",
+        "MIN",
+        *columns,
+    ]
+    select_sql = ",\n            ".join(select_columns)
+    rank_expressions = ",\n            ".join(
+        f"RANK() OVER (ORDER BY {column} DESC) AS {column.lower()}_rank"
+        for column in columns
+    )
+    leader_filter = "\n            OR ".join(
+        f"{column.lower()}_rank = 1" for column in columns
+    )
+
     return dedent(
         f"""
-        SELECT
-          GAME_ID,
-          PLAYER_NAME,
-          TEAM_ABBREVIATION,
-          MATCHUP,
-          WL,
-          MIN,
-          PTS,
-          REB,
-          OREB,
-          DREB,
-          AST,
-          STL,
-          BLK,
-          FG3M,
-          FTM
-        FROM `{table_id}`
-        WHERE {date_expr} = @game_date
-          AND {minutes_filter}
+        WITH source AS (
+          SELECT
+            {select_sql}
+          FROM `{table_id}`
+          WHERE {minutes_filter}
+        ),
+        filtered AS (
+          SELECT *
+          FROM source
+          WHERE (@year IS NULL OR EXTRACT(YEAR FROM game_date) = @year)
+            AND (@month IS NULL OR EXTRACT(MONTH FROM game_date) = @month)
+            AND (@day IS NULL OR EXTRACT(DAY FROM game_date) = @day)
+        ),
+        counts AS (
+          SELECT
+            COUNT(*) AS performances,
+            COUNT(DISTINCT GAME_ID) AS games
+          FROM filtered
+        ),
+        ranked AS (
+          SELECT
+            *,
+            {rank_expressions}
+          FROM filtered
+        )
+        SELECT ranked.*, counts.games, counts.performances
+        FROM ranked
+        CROSS JOIN counts
+        WHERE {leader_filter}
         """
     ).strip()

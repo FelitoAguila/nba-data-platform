@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dash_app.data.queries.gamelogs import home_summary_sql, player_games_on_date_sql
+from dash_app.data.queries.gamelogs import home_summary_sql, player_stat_leaders_sql
 
 
 def test_home_summary_sql() -> None:
@@ -18,14 +18,25 @@ def test_home_summary_sql() -> None:
     assert "FROM `my-project.gamelogs_regular_season.gamelogs`" in sql
 
 
-def test_player_games_on_date_sql() -> None:
-    sql = player_games_on_date_sql("my-project.gamelogs_regular_season.gamelogs")
+def test_player_stat_leaders_sql() -> None:
+    sql = player_stat_leaders_sql(
+        "my-project.gamelogs_regular_season.gamelogs",
+        ["PTS", "REB", "FG3M"],
+    )
 
-    assert "SAFE_CAST(GAME_DATE AS DATE) = @game_date" in sql
+    assert "@year IS NULL" in sql
+    assert "@month IS NULL" in sql
+    assert "@day IS NULL" in sql
+    assert "EXTRACT(YEAR FROM game_date) = @year" in sql
+    assert "EXTRACT(MONTH FROM game_date) = @month" in sql
+    assert "EXTRACT(DAY FROM game_date) = @day" in sql
+    assert "RANK() OVER (ORDER BY PTS DESC) AS pts_rank" in sql
+    assert "RANK() OVER (ORDER BY REB DESC) AS reb_rank" in sql
+    assert "RANK() OVER (ORDER BY FG3M DESC) AS fg3m_rank" in sql
+    assert "pts_rank = 1" in sql
+    assert "reb_rank = 1" in sql
     assert "MIN > 0" in sql
     assert "PLAYER_NAME" in sql
     assert "TEAM_ABBREVIATION" in sql
     assert "MATCHUP" in sql
-    assert "FG3M" in sql
-    assert "FTM" in sql
     assert "FROM `my-project.gamelogs_regular_season.gamelogs`" in sql

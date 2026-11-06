@@ -133,7 +133,7 @@ def test_missing_column_raises_data_error() -> None:
         repo.home_summary()
 
 
-def test_player_games_on_date_passes_date_parameter() -> None:
+def test_player_stat_leaders_passes_optional_date_parameters() -> None:
     frame = pd.DataFrame(
         [
             {
@@ -150,13 +150,28 @@ def test_player_games_on_date_passes_date_parameter() -> None:
     runner = FakeRunner(frame)
     repo = BigQueryRepository(Settings(project_id="my-project"), runner=runner)
 
-    result = repo.player_games_on_date(date(2024, 1, 15))
+    result = repo.player_stat_leaders(
+        ["PTS"],
+        year=2024,
+        month=1,
+        day=15,
+    )
 
     assert result is frame
     sql, params, query_name = runner.calls[0]
-    assert "SAFE_CAST(GAME_DATE AS DATE) = @game_date" in sql
-    assert query_name == "player_games_on_date"
-    assert len(params) == 1
-    assert params[0].name == "game_date"
-    assert params[0].value == date(2024, 1, 15)
-    assert params[0].type_ == "DATE"
+    assert "@year IS NULL" in sql
+    assert "pts_rank = 1" in sql
+    assert query_name == "player_stat_leaders"
+    assert [param.name for param in params] == ["year", "month", "day"]
+    assert [param.value for param in params] == [2024, 1, 15]
+    assert [param.type_ for param in params] == ["INT64", "INT64", "INT64"]
+
+
+def test_player_stat_leaders_uses_null_for_all_filters() -> None:
+    runner = FakeRunner(pd.DataFrame())
+    repo = BigQueryRepository(Settings(project_id="my-project"), runner=runner)
+
+    repo.player_stat_leaders(["PTS", "REB"])
+
+    _, params, _ = runner.calls[0]
+    assert [param.value for param in params] == [None, None, None]

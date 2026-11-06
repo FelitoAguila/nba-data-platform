@@ -1,16 +1,18 @@
 """Daily Historic Leaders feature.
 
-Pick a date and show the single best performance for each tracked stat. If
-multiple players tie for the maximum value, all tied leaders are shown.
+Choose optional year/month/day filters and show the single best performance for
+each tracked stat. If multiple players tie for the maximum value, all tied
+leaders are shown. ``All`` means the filter is ignored.
 """
 
 from __future__ import annotations
 
+import calendar
 import logging
 from datetime import date
 
 import pandas as pd
-from dash import Input, Output, dcc, html
+from dash import Input, Output, State, dcc, html
 
 from ..components import bulma as b
 from ..components.page_header import page_header
@@ -23,8 +25,15 @@ logger = logging.getLogger(__name__)
 FEATURE_KEY = "daily-historic-leaders"
 FEATURE_TITLE = "Daily Historic Leaders"
 FEATURE_ROUTE = "/features/daily-historic-leaders"
-DATE_PICKER_ID = "daily-leaders-date"
+
+YEAR_ID = "daily-leaders-year"
+MONTH_ID = "daily-leaders-month"
+DAY_ID = "daily-leaders-day"
+SEARCH_ID = "daily-leaders-search"
 RESULTS_ID = "daily-leaders-results"
+
+ALL = "all"
+FIRST_DATA_YEAR = 1983
 
 LEADER_STATS: tuple[tuple[str, str], ...] = (
     ("Points", "PTS"),
@@ -37,6 +46,52 @@ LEADER_STATS: tuple[tuple[str, str], ...] = (
     ("3-Pointers", "FG3M"),
     ("Free Throws", "FTM"),
 )
+STAT_COLUMNS = tuple(stat for _, stat in LEADER_STATS)
+
+MONTH_OPTIONS = [{"label": "All", "value": ALL}] + [
+    {"label": calendar.month_name[month], "value": month}
+    for month in range(1, 13)
+]
+DAY_OPTIONS = [{"label": "All", "value": ALL}] + [
+    {"label": str(day), "value": day} for day in range(1, 32)
+]
+
+
+def _year_options() -> list[dict[str, object]]:
+    current_year = date.today().year
+    return [{"label": "All", "value": ALL}] + [
+        {"label": str(year), "value": year}
+        for year in range(current_year, FIRST_DATA_YEAR - 1, -1)
+    ]
+
+
+def _int_or_none(value: object) -> int | None:
+    if value in (None, ALL):
+        return None
+    return int(value)
+
+
+def _filter_label(
+    year: int | None,
+    month: int | None,
+    day: int | None,
+) -> str:
+    if month is not None and day is not None:
+        date_label = f"{calendar.month_name[month]} {day}"
+    elif month is not None:
+        date_label = calendar.month_name[month]
+    elif day is not None:
+        date_label = f"Day {day}"
+    else:
+        date_label = ""
+
+    if year is not None and date_label:
+        return f"{date_label}, {year}"
+    if year is not None:
+        return str(year)
+    if date_label:
+        return f"{date_label} · all years"
+    return "All games"
 
 
 def _format_value(value: object) -> str:
@@ -46,6 +101,14 @@ def _format_value(value: object) -> str:
     if number.is_integer():
         return f"{int(number):,}"
     return f"{number:g}"
+
+
+def _format_game_date(value: object) -> str | None:
+    if value is None or pd.isna(value):
+        return None
+    if hasattr(value, "strftime"):
+        return value.strftime("%Y-%m-%d")
+    return str(value)
 
 
 def leader_rows(frame: pd.DataFrame, stat: str) -> pd.DataFrame:
@@ -81,8 +144,9 @@ def _leader_card(label: str, stat: str, leaders: pd.DataFrame) -> html.Div:
                 row.get("TEAM_ABBREVIATION"),
                 row.get("MATCHUP"),
                 row.get("WL"),
+                _format_game_date(row.get("game_date")),
             )
-            if pd.notna(value)
+            if value is not None and pd.notna(value)
         )
         player_blocks.append(
             html.Div(
@@ -104,32 +168,37 @@ def _leader_card(label: str, stat: str, leaders: pd.DataFrame) -> html.Div:
     )
 
 
-def _results(frame: pd.DataFrame, game_date: date) -> object:
+def _results(
+    frame: pd.DataFrame,
+    filter_label: str,
+) -> object:
     if frame.empty:
         return b.notification(
             [
-                b.title("No games on this date", size=5),
+                b.title("No matching games", size=5),
                 html.P(
-                    f"No regular-season player performances were found for "
-                    f"{game_date:%Y-%m-%d}."
+                    f"No regular-season player performances match: {filter_label}."
                 ),
             ],
             color="info",
             light=True,
         )
 
-    games = frame["GAME_ID"].nunique() if "GAME_ID" in frame else 0
+    games = int(frame.iloc[0]["games"]) if "games" in frame else 0
+    performances = (
+        int(frame.iloc[0]["performances"]) if "performances" in frame else len(frame)
+    )
     game_label = "game" if games == 1 else "games"
     performance_label = (
-        "player performance" if len(frame) == 1 else "player performances"
+        "player performance" if performances == 1 else "player performances"
     )
     summary = html.P(
         [
             html.Strong(f"{games:,}"),
             f" {game_label} · ",
-            html.Strong(f"{len(frame):,}"),
+            html.Strong(f"{performances:,}"),
             f" {performance_label} · ",
-            f"{game_date:%Y-%m-%d}",
+            filter_label,
         ],
         className="mp-daily-summary",
     )
@@ -142,6 +211,20 @@ def _results(frame: pd.DataFrame, game_date: date) -> object:
     return html.Div(
         [summary, html.Div(cards, className="mp-daily-leaders-grid")],
         className="mp-daily-leaders",
+    )
+
+
+def _initial_prompt() -> object:
+    return b.notification(
+        [
+            b.title("Choose your filters", size=5),
+            html.P(
+                "Select a year, month, and day, or leave them as All, then click "
+                "Search."
+            ),
+        ],
+        color="info",
+        light=True,
     )
 
 
@@ -162,35 +245,61 @@ def _sidebar() -> html.Div:
     return sidenav(sidebar_sections(FEATURE_KEY))
 
 
-def _controls(default_date: date) -> html.Div:
+def _controls() -> html.Div:
     return b.box(
-        html.Div(
+        b.columns(
             [
-                html.Label("Date", className="label"),
-                dcc.DatePickerSingle(
-                    id=DATE_PICKER_ID,
-                    date=default_date.isoformat(),
-                    display_format="YYYY-MM-DD",
-                    first_day_of_week=1,
-                    clearable=False,
+                b.column(
+                    [
+                        html.Label("Year", className="label"),
+                        dcc.Dropdown(
+                            id=YEAR_ID,
+                            options=_year_options(),
+                            value=ALL,
+                            clearable=False,
+                        ),
+                    ],
+                    size=3,
+                ),
+                b.column(
+                    [
+                        html.Label("Month", className="label"),
+                        dcc.Dropdown(
+                            id=MONTH_ID,
+                            options=MONTH_OPTIONS,
+                            value=ALL,
+                            clearable=False,
+                        ),
+                    ],
+                    size=3,
+                ),
+                b.column(
+                    [
+                        html.Label("Day", className="label"),
+                        dcc.Dropdown(
+                            id=DAY_ID,
+                            options=DAY_OPTIONS,
+                            value=ALL,
+                            clearable=False,
+                        ),
+                    ],
+                    size=3,
+                ),
+                b.column(
+                    html.Div(
+                        b.button("Search", id=SEARCH_ID, color="primary", rounded=True),
+                        className="mp-daily-search",
+                    ),
+                    size=3,
                 ),
             ],
-            className="mp-daily-controls",
-        )
+            multiline=True,
+        ),
+        className="mp-daily-controls",
     )
 
 
 def layout() -> html.Div:
-    default_date = date.today()
-    try:
-        initial_results = _results(
-            get_repository().player_games_on_date(default_date),
-            default_date,
-        )
-    except DataError:
-        logger.exception("daily_leaders_initial_load_failed")
-        initial_results = _error_notification()
-
     return html.Div(
         className="mp-dashboard",
         children=[
@@ -217,13 +326,13 @@ def layout() -> html.Div:
                         className="mp-dashboard-body",
                         children=[
                             html.P(
-                                "Pick a date to see the top single-game performances "
-                                "from that day.",
+                                "Choose optional date filters and search for the "
+                                "best single-game performances matching them.",
                                 className="subtitle is-6 has-text-grey",
                             ),
-                            _controls(default_date),
+                            _controls(),
                             dcc.Loading(
-                                html.Div(id=RESULTS_ID, children=initial_results),
+                                html.Div(id=RESULTS_ID, children=_initial_prompt()),
                             ),
                         ],
                     ),
@@ -236,30 +345,29 @@ def layout() -> html.Div:
 def register_callbacks(app) -> None:
     @app.callback(
         Output(RESULTS_ID, "children"),
-        Input(DATE_PICKER_ID, "date"),
+        Input(SEARCH_ID, "n_clicks"),
+        State(YEAR_ID, "value"),
+        State(MONTH_ID, "value"),
+        State(DAY_ID, "value"),
         prevent_initial_call=True,
     )
-    def update_results(date_value):
-        if not date_value:
-            return b.notification(
-                "Choose a date to see the daily leaders.",
-                color="info",
-                light=True,
-            )
+    def update_results(n_clicks, year_value, month_value, day_value):
+        if not n_clicks:
+            return _initial_prompt()
+
+        year = _int_or_none(year_value)
+        month = _int_or_none(month_value)
+        day = _int_or_none(day_value)
 
         try:
-            game_date = date.fromisoformat(date_value)
-        except ValueError:
-            return b.notification(
-                "The selected date is not valid.",
-                color="warning",
-                light=True,
+            frame = get_repository().player_stat_leaders(
+                STAT_COLUMNS,
+                year=year,
+                month=month,
+                day=day,
             )
-
-        try:
-            frame = get_repository().player_games_on_date(game_date)
         except DataError:
             logger.exception("daily_leaders_load_failed")
             return _error_notification()
 
-        return _results(frame, game_date)
+        return _results(frame, _filter_label(year, month, day))
