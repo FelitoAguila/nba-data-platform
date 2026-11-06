@@ -49,8 +49,7 @@ LEADER_STATS: tuple[tuple[str, str], ...] = (
 STAT_COLUMNS = tuple(stat for _, stat in LEADER_STATS)
 
 MONTH_OPTIONS = [{"label": "All", "value": ALL}] + [
-    {"label": calendar.month_name[month], "value": month}
-    for month in range(1, 13)
+    {"label": calendar.month_name[month], "value": month} for month in range(1, 13)
 ]
 DAY_OPTIONS = [{"label": "All", "value": ALL}] + [
     {"label": str(day), "value": day} for day in range(1, 32)
@@ -60,8 +59,7 @@ DAY_OPTIONS = [{"label": "All", "value": ALL}] + [
 def _year_options() -> list[dict[str, object]]:
     current_year = date.today().year
     return [{"label": "All", "value": ALL}] + [
-        {"label": str(year), "value": year}
-        for year in range(current_year, FIRST_DATA_YEAR - 1, -1)
+        {"label": str(year), "value": year} for year in range(current_year, FIRST_DATA_YEAR - 1, -1)
     ]
 
 
@@ -121,9 +119,7 @@ def leader_rows(frame: pd.DataFrame, stat: str) -> pd.DataFrame:
         return valid
 
     maximum = valid[stat].max()
-    return valid.loc[valid[stat] == maximum].sort_values(
-        ["PLAYER_NAME", "TEAM_ABBREVIATION"]
-    )
+    return valid.loc[valid[stat] == maximum].sort_values(["PLAYER_NAME", "TEAM_ABBREVIATION"])
 
 
 def _leader_card(label: str, stat: str, leaders: pd.DataFrame) -> html.Div:
@@ -176,22 +172,16 @@ def _results(
         return b.notification(
             [
                 b.title("No matching games", size=5),
-                html.P(
-                    f"No regular-season player performances match: {filter_label}."
-                ),
+                html.P(f"No regular-season player performances match: {filter_label}."),
             ],
             color="info",
             light=True,
         )
 
     games = int(frame.iloc[0]["games"]) if "games" in frame else 0
-    performances = (
-        int(frame.iloc[0]["performances"]) if "performances" in frame else len(frame)
-    )
+    performances = int(frame.iloc[0]["performances"]) if "performances" in frame else len(frame)
     game_label = "game" if games == 1 else "games"
-    performance_label = (
-        "player performance" if performances == 1 else "player performances"
-    )
+    performance_label = "player performance" if performances == 1 else "player performances"
     summary = html.P(
         [
             html.Strong(f"{games:,}"),
@@ -203,10 +193,7 @@ def _results(
         className="mp-daily-summary",
     )
 
-    cards = [
-        _leader_card(label, stat, leader_rows(frame, stat))
-        for label, stat in LEADER_STATS
-    ]
+    cards = [_leader_card(label, stat, leader_rows(frame, stat)) for label, stat in LEADER_STATS]
 
     return html.Div(
         [summary, html.Div(cards, className="mp-daily-leaders-grid")],
@@ -218,10 +205,7 @@ def _initial_prompt() -> object:
     return b.notification(
         [
             b.title("Choose your filters", size=5),
-            html.P(
-                "Select a year, month, and day, or leave them as All, then click "
-                "Search."
-            ),
+            html.P("Select a year, month, and day, or leave them as All, then click Search."),
         ],
         color="info",
         light=True,
@@ -342,32 +326,34 @@ def layout() -> html.Div:
     )
 
 
+def update_results(n_clicks, year_value, month_value, day_value):
+    if not n_clicks:
+        return _initial_prompt()
+
+    year = _int_or_none(year_value)
+    month = _int_or_none(month_value)
+    day = _int_or_none(day_value)
+
+    try:
+        frame = get_repository().player_stat_leaders(
+            STAT_COLUMNS,
+            year=year,
+            month=month,
+            day=day,
+        )
+    except DataError:
+        logger.exception("daily_leaders_load_failed")
+        return _error_notification()
+
+    return _results(frame, _filter_label(year, month, day))
+
+
 def register_callbacks(app) -> None:
-    @app.callback(
+    app.callback(
         Output(RESULTS_ID, "children"),
         Input(SEARCH_ID, "n_clicks"),
         State(YEAR_ID, "value"),
         State(MONTH_ID, "value"),
         State(DAY_ID, "value"),
         prevent_initial_call=True,
-    )
-    def update_results(n_clicks, year_value, month_value, day_value):
-        if not n_clicks:
-            return _initial_prompt()
-
-        year = _int_or_none(year_value)
-        month = _int_or_none(month_value)
-        day = _int_or_none(day_value)
-
-        try:
-            frame = get_repository().player_stat_leaders(
-                STAT_COLUMNS,
-                year=year,
-                month=month,
-                day=day,
-            )
-        except DataError:
-            logger.exception("daily_leaders_load_failed")
-            return _error_notification()
-
-        return _results(frame, _filter_label(year, month, day))
+    )(update_results)

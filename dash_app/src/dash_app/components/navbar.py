@@ -20,9 +20,7 @@ def nav_links() -> list[object]:
     for item in config.NAV_LINKS:
         children = _item_children(item)
         if item.external:
-            links.append(
-                html.A(children, href=item.href, target="_blank", className="navbar-item")
-            )
+            links.append(html.A(children, href=item.href, target="_blank", className="navbar-item"))
         else:
             links.append(dcc.Link(children, href=item.href, className="navbar-item"))
     return links
@@ -37,9 +35,7 @@ def _about_dropdown() -> html.Div:
 
         children = _item_children(item)
         if item.external:
-            items.append(
-                html.A(children, href=item.href, target="_blank", className="navbar-item")
-            )
+            items.append(html.A(children, href=item.href, target="_blank", className="navbar-item"))
         else:
             items.append(dcc.Link(children, href=item.href, className="navbar-item"))
 

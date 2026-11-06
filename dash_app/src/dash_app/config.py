@@ -11,8 +11,7 @@ from dataclasses import dataclass
 
 APP_NAME = "NBA Analytics"
 APP_DESCRIPTION = (
-    "A platform to explore several analytical tools and visualizations "
-    "powered by NBA data."
+    "A platform to explore several analytical tools and visualizations powered by NBA data."
 )
 APP_AUTHOR = "Felix Manuel Aguila Alonso"
 APP_LICENSE = "MIT"
@@ -23,9 +22,7 @@ LINKEDIN_URL = "https://www.linkedin.com/in/felix-aguila/"
 WEBSITE_URL = "https://felitoaguila.github.io/"
 
 BULMA_CSS = "https://cdnjs.cloudflare.com/ajax/libs/bulma/0.9.4/css/bulma.min.css"
-FONT_AWESOME_CSS = (
-    "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"
-)
+FONT_AWESOME_CSS = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"
 EXTERNAL_STYLESHEETS = [BULMA_CSS, FONT_AWESOME_CSS]
 
 DEFAULT_THEME = "light"
@@ -75,6 +72,7 @@ class SidebarSection:
 SIDEBAR_ITEMS: tuple[SidebarItem, ...] = (
     SidebarItem("Features Overview", "fa-solid fa-table-cells", href="/features"),
 )
+
 
 @dataclass(frozen=True)
 class FooterLink:
@@ -135,7 +133,5 @@ FOOTER_SECTIONS: tuple[FooterSection, ...] = (
     ),
 )
 
-FOOTER_DISCLAIMER = (
-    "Data via NBA Stats / nba_api. Not affiliated with the NBA."
-)
+FOOTER_DISCLAIMER = "Data via NBA Stats / nba_api. Not affiliated with the NBA."
 FOOTER_POWERED_BY = "Built with Dash and BigQuery."

@@ -12,11 +12,7 @@ def dashboard_card(
     icon: str | None = None,
     href: str | None = None,
 ) -> html.Div | dcc.Link:
-    icon_el = (
-        html.Span(html.I(className=icon), className="icon mp-dash-icon")
-        if icon
-        else None
-    )
+    icon_el = html.Span(html.I(className=icon), className="icon mp-dash-icon") if icon else None
     children = [
         icon_el,
         html.P(title, className="mp-dash-title"),

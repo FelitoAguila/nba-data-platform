@@ -84,7 +84,7 @@ def _main_content() -> list[object]:
                     [
                         html.P(
                             "Sports in general are one of my biggest interests. In "
-                            "particular, I'm a huge Philadelphia 76ers fan and I've been" 
+                            "particular, I'm a huge Philadelphia 76ers fan and I've been"
                             " following the NBA for years. This platform is my attempt to "
                             "build my own analytical tools to explore the NBA data I care about."
                         ),
@@ -108,8 +108,7 @@ def _main_content() -> list[object]:
                         _feature_item(
                             "fa-solid fa-database",
                             "Browse the datasets",
-                            "See the available NBA data, its coverage, and headline "
-                            "statistics.",
+                            "See the available NBA data, its coverage, and headline statistics.",
                         ),
                         _feature_item(
                             "fa-solid fa-calendar-day",

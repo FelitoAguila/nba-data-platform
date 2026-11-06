@@ -70,12 +70,9 @@ def player_stat_leaders_sql(table_id: str, stat_columns: Sequence[str]) -> str:
     ]
     select_sql = ",\n            ".join(select_columns)
     rank_expressions = ",\n            ".join(
-        f"RANK() OVER (ORDER BY {column} DESC) AS {column.lower()}_rank"
-        for column in columns
+        f"RANK() OVER (ORDER BY {column} DESC) AS {column.lower()}_rank" for column in columns
     )
-    leader_filter = "\n            OR ".join(
-        f"{column.lower()}_rank = 1" for column in columns
-    )
+    leader_filter = "\n            OR ".join(f"{column.lower()}_rank = 1" for column in columns)
 
     return dedent(
         f"""

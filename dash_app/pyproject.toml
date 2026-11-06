@@ -25,7 +25,15 @@ dash-app = "dash_app.app:main"
 [dependency-groups]
 dev = [
     "pytest>=8.0",
+    "ruff>=0.17.4",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
 
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14.0"]

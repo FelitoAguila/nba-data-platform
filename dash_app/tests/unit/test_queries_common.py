@@ -15,8 +15,7 @@ def make_settings() -> Settings:
 
 def test_gamelogs_table_id() -> None:
     assert (
-        common.gamelogs_table_id(make_settings())
-        == "my-project.gamelogs_regular_season.gamelogs"
+        common.gamelogs_table_id(make_settings()) == "my-project.gamelogs_regular_season.gamelogs"
     )
 
 

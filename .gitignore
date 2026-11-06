@@ -7,6 +7,13 @@ wheels/
 *.egg-info
 .pytest_cache/
 
+# Tooling caches
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.DS_Store
+
 # Virtual environments
 .venv
 

@@ -1,5 +1,26 @@
+.PHONY: dash-app test test-unit check lint format
 
-.PHONY: dash_app
 # Run the Dash app
-dash_app:
+dash-app:
 	uv run --project dash_app --env-file .env dash-app
+
+# Run all dash_app tests; BigQuery integration tests are skipped by default
+test:
+	uv run --project dash_app pytest dash_app/tests
+
+# Run unit tests only; no credentials or network required
+test-unit:
+	uv run --project dash_app pytest dash_app/tests/unit
+
+# Check BigQuery connectivity and the home summary
+check:
+	uv run --project dash_app --env-file .env python -m dash_app.data.check
+
+# Run lint and formatting checks
+lint:
+	uv run --project dash_app ruff check dash_app
+	uv run --project dash_app ruff format --check dash_app
+
+# Apply formatting changes
+format:
+	uv run --project dash_app ruff format dash_app

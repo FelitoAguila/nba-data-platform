@@ -46,9 +46,7 @@ def _section(section: config.SidebarSection) -> html.Div:
     children: list[object] = []
     if section.label:
         children.append(html.P(section.label, className="mp-sidenav-section-label"))
-    children.append(
-        html.Div([_item(item) for item in section.items], className="mp-sidenav-group")
-    )
+    children.append(html.Div([_item(item) for item in section.items], className="mp-sidenav-group"))
     return html.Div(children, className="mp-sidenav-section")
 
 

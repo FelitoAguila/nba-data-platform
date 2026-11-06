@@ -52,10 +52,7 @@ def layout() -> html.Div:
                         className="mp-dashboard-body",
                         children=[
                             html.H2("Explore Features", className="mp-section-title"),
-                            *[
-                                _dataset_section(group)
-                                for group in DATASET_FEATURE_GROUPS
-                            ],
+                            *[_dataset_section(group) for group in DATASET_FEATURE_GROUPS],
                         ],
                     ),
                 ],

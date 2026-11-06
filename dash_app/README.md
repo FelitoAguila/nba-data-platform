@@ -2,7 +2,7 @@
 
 ```bash
 uv sync
-uv run dash-app       # or: uv run python -m dash_app
+uv run dash-app
 ```
 
 Then open <http://localhost:8050>.
@@ -80,6 +80,7 @@ Tests live in `tests/` with unit tests and an opt-in BigQuery integration test.
    # src/dash_app/pages/reports.py
    from dash import html
    from ..components import bulma as b
+
 
    def layout():
        return b.section(b.container([b.title("Reports", size=2)]))

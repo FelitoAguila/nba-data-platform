@@ -25,10 +25,10 @@ class FakeRunner:
                 {
                     "player_game_rows": 1_013_087,
                     "games": 49_117,
-                    "players": 5_198,
+                    "players": 3_590,
                     "teams": 30,
-                    "seasons": 26,
-                    "first_game_date": date(2000, 10, 31),
+                    "seasons": 43,
+                    "first_game_date": date(1983, 10, 28),
                     "last_game_date": date(2026, 4, 12),
                 }
             ]

@@ -94,21 +94,20 @@ class BigQueryRunner:
                     logger.warning("bigquery_cancel_failed", extra={"query_name": label})
             logger.warning(
                 "bigquery_query_timeout",
-                extra={"query_name": label, "timeout_seconds": self._settings.query_timeout_seconds},
+                extra={
+                    "query_name": label,
+                    "timeout_seconds": self._settings.query_timeout_seconds,
+                },
             )
             raise QueryTimeoutError(
                 f"BigQuery query {label!r} exceeded the configured timeout."
             ) from exc
         except DefaultCredentialsError as exc:
             logger.exception("bigquery_credentials_missing")
-            raise ConfigurationError(
-                "BigQuery credentials are not configured."
-            ) from exc
+            raise ConfigurationError("BigQuery credentials are not configured.") from exc
         except GoogleAPICallError as exc:
             logger.exception("bigquery_query_failed", extra={"query_name": label})
-            raise QueryExecutionError(
-                f"BigQuery query {label!r} failed."
-            ) from exc
+            raise QueryExecutionError(f"BigQuery query {label!r} failed.") from exc
 
         duration_seconds = time.perf_counter() - started
         logger.info(

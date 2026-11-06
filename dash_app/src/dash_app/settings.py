@@ -50,9 +50,7 @@ def _require_env(key: str) -> str:
     """Return ``os.getenv(key)`` or raise ``ConfigurationError``."""
     value = os.getenv(key)
     if not value:
-        raise ConfigurationError(
-            f"{key} is required. Set it in .env or the environment."
-        )
+        raise ConfigurationError(f"{key} is required. Set it in .env or the environment.")
     return value
 
 
@@ -61,16 +59,12 @@ def _int_env(key: str, default: int | None = None) -> int:
     value = os.getenv(key)
     if value is None:
         if default is None:
-            raise ConfigurationError(
-                f"{key} is required. Set it in .env or the environment."
-            )
+            raise ConfigurationError(f"{key} is required. Set it in .env or the environment.")
         return default
     try:
         return int(value)
     except ValueError:
-        raise ConfigurationError(
-            f"{key} must be an integer, got {value!r}."
-        ) from None
+        raise ConfigurationError(f"{key} must be an integer, got {value!r}.") from None
 
 
 def _positive_int_env(key: str, default: int | None = None) -> int:
@@ -96,9 +90,7 @@ def _identifier_env(key: str, default: str | None = None) -> str:
     val = os.getenv(key)
     if val is None:
         if default is None:
-            raise ConfigurationError(
-                f"{key} is required. Set it in .env or the environment."
-            )
+            raise ConfigurationError(f"{key} is required. Set it in .env or the environment.")
         return default
     if not val or not all(c.isalnum() or c in "_-" for c in val):
         raise ConfigurationError(

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from . import navigation, sidenav, theme
 from ..features.catalog import DATASET_FEATURE_GROUPS
+from . import navigation, sidenav, theme
 
 
 def register_callbacks(app) -> None:

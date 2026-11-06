@@ -1,5 +1,7 @@
 # NBA Analytics Platform
 
+[![CI](https://github.com/FelitoAguila/nba-data-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/FelitoAguila/nba-data-platform/actions/workflows/ci.yml)
+
 NBA Analytics is an evolving platform for exploring NBA data through a Dash web
 application backed by BigQuery. It is designed as a collection of focused analytical
 tools, with more datasets, visualizations, and written analysis planned over time.
@@ -59,7 +61,7 @@ cp .env.example .env
 
 # Set PROJECT_ID and GOOGLE_APPLICATION_CREDENTIALS in .env
 # Then run the app
-make dash_app
+make dash-app
 ```
 
 Open <http://localhost:8050>.
@@ -93,6 +95,22 @@ uv run --project dash_app pytest dash_app/tests
 # Opt-in real BigQuery integration test
 RUN_BQ_INTEGRATION=1 uv run --project dash_app --env-file .env \
     pytest dash_app/tests/integration -q
+```
+
+## Quality checks
+
+```bash
+# Run all tests
+make test
+
+# Run unit tests only
+make test-unit
+
+# Run Ruff lint and formatting checks
+make lint
+
+# Apply Ruff formatting
+make format
 ```
 
 ## Connection check

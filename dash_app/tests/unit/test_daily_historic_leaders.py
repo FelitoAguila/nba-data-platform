@@ -94,9 +94,7 @@ def test_format_value() -> None:
 
 
 def test_results_render_all_stats_and_ties() -> None:
-    payload = str(
-        feature._results(make_frame(), "November 6 · all years").to_plotly_json()
-    )
+    payload = str(feature._results(make_frame(), "November 6 · all years").to_plotly_json())
 
     for label, _ in feature.LEADER_STATS:
         assert label in payload
@@ -159,3 +157,34 @@ def test_layout_renders_filters_and_prompt() -> None:
     assert "Day" in payload
     assert "Search" in payload
     assert "/features/daily-historic-leaders" in payload
+
+
+def test_update_results_calls_repository(monkeypatch) -> None:
+    calls = []
+
+    class FakeRepository:
+        def player_stat_leaders(
+            self,
+            stat_columns,
+            *,
+            year=None,
+            month=None,
+            day=None,
+        ):
+            calls.append((stat_columns, year, month, day))
+            return make_frame()
+
+    monkeypatch.setattr(feature, "get_repository", lambda: FakeRepository())
+
+    result = feature.update_results(1, 2024, 11, 6)
+
+    assert calls == [(feature.STAT_COLUMNS, 2024, 11, 6)]
+    payload = str(result.to_plotly_json())
+    assert "Alice" in payload
+    assert "November 6, 2024" in payload
+
+
+def test_update_results_shows_prompt_without_click() -> None:
+    payload = str(feature.update_results(0, None, None, None).to_plotly_json())
+
+    assert "Choose your filters" in payload

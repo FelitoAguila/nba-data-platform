@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from dash import html
 
@@ -18,9 +19,7 @@ def page_header(
 ) -> html.Div:
     heading_children: list[object] = []
     if icon:
-        heading_children.append(
-            html.Span(html.I(className=icon), className="icon mp-page-icon")
-        )
+        heading_children.append(html.Span(html.I(className=icon), className="icon mp-page-icon"))
     heading_children.append(html.H1(title, className="mp-page-title"))
 
     return html.Div(

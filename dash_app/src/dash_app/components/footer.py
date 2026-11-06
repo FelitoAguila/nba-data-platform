@@ -12,9 +12,7 @@ from .. import config
 def _footer_link(link: config.FooterLink) -> html.A | dcc.Link:
     children: list[object] = []
     if link.icon:
-        children.append(
-            html.Span(html.I(className=link.icon), className="icon")
-        )
+        children.append(html.Span(html.I(className=link.icon), className="icon"))
     children.append(html.Span(link.label))
 
     is_external = link.external and link.href != "#"
@@ -105,10 +103,7 @@ def footer() -> html.Footer:
                 children=[
                     _brand(),
                     html.Div(
-                        [
-                            _footer_section(section)
-                            for section in config.FOOTER_SECTIONS
-                        ],
+                        [_footer_section(section) for section in config.FOOTER_SECTIONS],
                         className="mp-footer-sections",
                     ),
                 ],

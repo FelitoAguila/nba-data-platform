@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 from .. import config
 from . import daily_historic_leaders
@@ -49,9 +50,7 @@ DATASET_FEATURE_GROUPS: tuple[DatasetFeatureGroup, ...] = (
 def feature_pages() -> dict[str, Feature]:
     """Return feature pages keyed by route."""
     return {
-        feature.route: feature
-        for group in DATASET_FEATURE_GROUPS
-        for feature in group.features
+        feature.route: feature for group in DATASET_FEATURE_GROUPS for feature in group.features
     }
 
 

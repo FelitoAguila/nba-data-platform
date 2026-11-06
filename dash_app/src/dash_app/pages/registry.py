@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
-from . import about, features, home, not_found
 from ..features.catalog import feature_pages
+from . import about, features, home, not_found
 
 
 @dataclass(frozen=True)
@@ -16,8 +17,7 @@ class Page:
 
 
 _FEATURE_PAGES = {
-    feature.route: Page(feature.title, feature.layout)
-    for feature in feature_pages().values()
+    feature.route: Page(feature.title, feature.layout) for feature in feature_pages().values()
 }
 
 STATIC_PAGES: dict[str, Page] = {
