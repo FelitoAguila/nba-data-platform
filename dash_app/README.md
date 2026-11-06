@@ -13,7 +13,7 @@ Server environment variables (all optional):
 | --- | --- | --- |
 | `HOST` | `0.0.0.0` | Bind address |
 | `PORT` | `8050` | Port |
-| `DASH_DEBUG` | `true` | Enable Dash debug mode |
+| `DASH_DEBUG` | `false` | Enable Dash debug mode |
 
 BigQuery configuration is required for the data layer. See the repository root
 `.env.example` and `src/dash_app/settings.py` for variables such as `PROJECT_ID`,

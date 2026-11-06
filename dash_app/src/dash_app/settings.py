@@ -74,10 +74,15 @@ def _int_env(key: str, default: int | None = None) -> int:
 
 
 def _positive_int_env(key: str, default: int | None = None) -> int:
-    """Parse ``key`` as positive integer.``
+    """Parse ``key`` as a strictly positive integer."""
+    val = _int_env(key, default)
+    if val <= 0:
+        raise ConfigurationError(f"{key} must be > 0, got {val}.")
+    return val
 
-    ``default`` can be supplied to make the key optional.
-    """
+
+def _non_negative_int_env(key: str, default: int | None = None) -> int:
+    """Parse ``key`` as a non-negative integer."""
     val = _int_env(key, default)
     if val < 0:
         raise ConfigurationError(f"{key} must be >= 0, got {val}.")
@@ -137,7 +142,7 @@ class Settings:
             leagueleaders_dataset=_identifier_env("BQ_LEAGUELEADERS_DATASET", "leagueleaders"),
             max_bytes_billed=_positive_int_env("BQ_MAX_BYTES_BILLED", 200_000_000),
             query_timeout_seconds=_positive_int_env("BQ_QUERY_TIMEOUT_SECONDS", 30),
-            cache_ttl_seconds=_positive_int_env("CACHE_TTL_SECONDS", 300),
+            cache_ttl_seconds=_non_negative_int_env("CACHE_TTL_SECONDS", 300),
         )
 
 

@@ -1,20 +1,126 @@
 # NBA Analytics Platform
 
-Working with NBA data to create data apps.
+NBA Analytics is an evolving platform for exploring NBA data through a Dash web
+application backed by BigQuery. It is designed as a collection of focused analytical
+tools, with more datasets, visualizations, and written analysis planned over time.
+
+> Data via NBA Stats / nba_api. This project is not affiliated with or endorsed by
+> the NBA.
 
 ## Features
 
-- Player Analysis
-- Team Analysis
-- AI assistant
+Current:
+
+- Dataset overview with coverage and summary statistics.
+- **Daily Historic Leaders**: choose optional year, month, and day filters — or search
+  across all dates — and compare the best single-game performances for points,
+  rebounds, assists, steals, blocks, three-pointers, and free throws.
+
+Planned:
+
+- Additional NBA datasets, including League Leaders.
+- More analytical tools and interactive visualizations.
+- Written analysis and articles.
+
+## Architecture
+
+```text
+Dash pages / features / callbacks
+                ↓
+        data/repository.py
+                ↓
+        data/queries/*.py
+                ↓
+         data/client.py
+                ↓
+           BigQuery
+```
+
+The Dash app is separated from the data layer. Pages and callbacks call typed repository
+methods; query builders construct parameterized SQL; the client applies timeouts, query
+cache use, and byte limits. BigQuery is currently the analytical source of truth. A future
+pipeline will add raw open-table-format ingestion, DuckDB transformations, and curated
+BigQuery gold-layer tables.
 
 ## Requirements
 
 - Python >= 3.12
 - [uv](https://docs.astral.sh/uv/)
+- A Google Cloud project with BigQuery access
+
+## Quickstart
+
+```bash
+# Install the Dash app environment
+uv sync --project dash_app
+
+# Create your local environment file
+cp .env.example .env
+
+# Set PROJECT_ID and GOOGLE_APPLICATION_CREDENTIALS in .env
+# Then run the app
+make dash_app
+```
+
+Open <http://localhost:8050>.
+
+### BigQuery access
+
+The app uses Application Default Credentials. For local development, `.env.example`
+points to `secrets/service-account.json`:
+
+```env
+PROJECT_ID=your-project-id
+GOOGLE_APPLICATION_CREDENTIALS=secrets/service-account.json
+```
+
+The service account needs:
+
+- `roles/bigquery.jobUser` at the project level
+- `roles/bigquery.dataViewer` on the relevant datasets
+
+Never commit `.env`, credentials, or service-account JSON files.
 
 ## Tests
 
 ```bash
-uv run pytest
+# Unit tests; no credentials or network required
+uv run --project dash_app pytest dash_app/tests/unit
+
+# All tests; the BigQuery integration test is skipped by default
+uv run --project dash_app pytest dash_app/tests
+
+# Opt-in real BigQuery integration test
+RUN_BQ_INTEGRATION=1 uv run --project dash_app --env-file .env \
+    pytest dash_app/tests/integration -q
 ```
+
+## Connection check
+
+```bash
+uv run --project dash_app --env-file .env python -m dash_app.data.check
+```
+
+Use `--skip-summary` to run only the `SELECT 1` connectivity check.
+
+## Project layout
+
+```text
+nba-platform/
+├── dash_app/     # Dash web app and typed data layer
+├── pipelines/    # Planned data ingestion and transformation pipelines
+├── notebooks/    # Local exploration (gitignored)
+├── docs/         # Documentation
+├── sample-data/  # Local schema/data samples (gitignored)
+└── secrets/      # Local credentials (gitignored)
+```
+
+## Links
+
+- GitHub: <https://github.com/FelitoAguila>
+- LinkedIn: <https://www.linkedin.com/in/felix-aguila/>
+- Website: <https://felitoaguila.github.io/>
+
+## License
+
+MIT

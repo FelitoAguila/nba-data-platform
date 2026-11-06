@@ -13,21 +13,6 @@ from ..features.catalog import (
     sidebar_sections,
 )
 
-_DOCS_URL = "https://dash.plotly.com/"
-
-
-def _documentation_button() -> html.A:
-    return html.A(
-        [
-            html.Span(html.I(className="fa-solid fa-book"), className="icon"),
-            html.Span("Documentation"),
-        ],
-        href=_DOCS_URL,
-        target="_blank",
-        rel="noopener",
-        className="mp-doc-button",
-    )
-
 
 def _dataset_section(group: DatasetFeatureGroup) -> html.Div:
     return html.Div(
@@ -62,7 +47,6 @@ def layout() -> html.Div:
                     page_header(
                         "Features",
                         [("Home", "/"), ("Features", "/features")],
-                        action=_documentation_button(),
                     ),
                     html.Div(
                         className="mp-dashboard-body",

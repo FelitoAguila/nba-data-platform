@@ -41,3 +41,4 @@ def test_features_page_renders_catalog_and_links() -> None:
     assert "Game Logs — Regular Season" in payload
     assert "Daily Historic Leaders" in payload
     assert "/features/daily-historic-leaders" in payload
+    assert "Documentation" not in payload

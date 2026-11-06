@@ -143,4 +143,4 @@ FOOTER_SECTIONS: tuple[FooterSection, ...] = (
 FOOTER_DISCLAIMER = (
     "Data via NBA Stats / nba_api. Not affiliated with the NBA."
 )
-FOOTER_POWERED_BY = "Built with Dash, BigQuery, and DuckDB."
+FOOTER_POWERED_BY = "Built with Dash and BigQuery."

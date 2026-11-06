@@ -40,7 +40,7 @@ server = app.server
 
 def main() -> None:
     app.run(
-        debug=os.getenv("DASH_DEBUG", "true").lower() == "true",
+        debug=os.getenv("DASH_DEBUG", "false").lower() == "true",
         host=os.getenv("HOST", "0.0.0.0"),
         port=int(os.getenv("PORT", "8050")),
     )

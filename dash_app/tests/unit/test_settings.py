@@ -90,6 +90,29 @@ def test_negative_integer_raises(monkeypatch: pytest.MonkeyPatch) -> None:
         Settings.from_env()
 
 
+def test_zero_max_bytes_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PROJECT_ID", "test-project")
+    monkeypatch.setenv("BQ_MAX_BYTES_BILLED", "0")
+
+    with pytest.raises(ConfigurationError, match="must be > 0"):
+        Settings.from_env()
+
+
+def test_zero_query_timeout_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PROJECT_ID", "test-project")
+    monkeypatch.setenv("BQ_QUERY_TIMEOUT_SECONDS", "0")
+
+    with pytest.raises(ConfigurationError, match="must be > 0"):
+        Settings.from_env()
+
+
+def test_zero_cache_ttl_is_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PROJECT_ID", "test-project")
+    monkeypatch.setenv("CACHE_TTL_SECONDS", "0")
+
+    assert Settings.from_env().cache_ttl_seconds == 0
+
+
 def test_invalid_identifier_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PROJECT_ID", "test-project")
     monkeypatch.setenv("BQ_GAMELOGS_DATASET", "bad dataset")
