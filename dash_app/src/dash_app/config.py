@@ -10,22 +10,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 APP_NAME = "NBA Analytics"
-APP_SHORT_NAME = "NBA"
 APP_DESCRIPTION = (
     "A platform to explore several analytical tools and visualizations "
     "powered by NBA data."
 )
 APP_AUTHOR = "Felix Manuel Aguila Alonso"
-APP_COPYRIGHT = "NBA Analytics"
 APP_LICENSE = "MIT"
 
 GITHUB_PROFILE_URL = "https://github.com/FelitoAguila"
 GITHUB_REPO_URL = "https://github.com/FelitoAguila/nba-data-platform"
 LINKEDIN_URL = "https://www.linkedin.com/in/felix-aguila/"
 WEBSITE_URL = "https://felitoaguila.github.io/"
-
-PRIMARY_COLOR = "hsl(171, 100%, 41%)"
-PRIMARY_COLOR_HEX = "#00d1b2"
 
 BULMA_CSS = "https://cdnjs.cloudflare.com/ajax/libs/bulma/0.9.4/css/bulma.min.css"
 FONT_AWESOME_CSS = (

@@ -22,7 +22,6 @@ class Feature:
 
 @dataclass(frozen=True)
 class DatasetFeatureGroup:
-    key: str
     title: str
     description: str
     features: tuple[Feature, ...]
@@ -30,7 +29,6 @@ class DatasetFeatureGroup:
 
 DATASET_FEATURE_GROUPS: tuple[DatasetFeatureGroup, ...] = (
     DatasetFeatureGroup(
-        key="gamelogs_regular_season",
         title="Game Logs — Regular Season",
         description="Player-level box scores for every regular-season game.",
         features=(

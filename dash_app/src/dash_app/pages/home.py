@@ -8,7 +8,7 @@ from dash import html
 
 from ..components import bulma as b
 from ..components.datasets import DatasetMetric, DatasetView, dataset_card
-from ..components.search import hero_banner
+from ..components.hero import hero_banner
 from ..data.errors import DataError
 from ..data.models import HomeSummary
 from ..data.provider import get_repository

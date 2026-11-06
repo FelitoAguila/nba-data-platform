@@ -51,8 +51,7 @@ src/dash_app/
 ├── app.py            # create_app() factory + entry point
 ├── config.py         # UI branding, theme tokens, navigation
 ├── settings.py       # environment / BigQuery configuration
-├── utils.py          # is_active() helper
-├── components/       # shell, navbar, sidenav, page header, footer, search, cards, datasets, Bulma helpers
+├── components/       # shell, navbar, sidenav, page header, footer, hero, cards, datasets, Bulma helpers
 ├── features/         # feature catalog and feature modules
 ├── pages/            # page layouts + registry
 ├── callbacks/        # navigation, sidenav, theme
@@ -117,16 +116,11 @@ Feature pages are catalog-driven:
 The catalog automatically drives the Features page, sidebar links, routes, and
 callback registration.
 
-### Dynamic routes
-
-If a page needs a URL parameter, add a `DynamicRoute` in the registry. Its layout
-receives the remaining path segment.
-
 ## Customising the look
 
 - **Branding & nav**: `src/dash_app/config.py`.
 - **Colors, spacing, dark theme**: `src/dash_app/assets/theme.css`
-  (`--mp-*` CSS variables) plus the `PRIMARY_COLOR` tokens in `config.py`.
+  (`--mp-*` CSS variables).
 - **Logo**: replace `src/dash_app/assets/logo.svg`.
 
 ## Data

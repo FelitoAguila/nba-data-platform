@@ -202,36 +202,6 @@ body {
 
 /* --------------------------------------------------------------- cards */
 
-.mp-stat-card .mp-stat-value {
-  margin-bottom: 0.25rem;
-}
-
-.mp-stat-icon {
-  color: var(--mp-primary);
-}
-
-.mp-feature-card {
-  height: 100%;
-}
-
-.mp-feature-icon {
-  color: var(--mp-primary);
-  margin-bottom: 0.5rem;
-}
-
-.mp-stat-card,
-.mp-feature-card,
-.mp-content-card {
-  border: 1px solid var(--mp-border);
-  box-shadow: var(--mp-shadow);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.mp-stat-card {
-  border-top: 3px solid var(--mp-primary);
-}
-
 .box,
 .card {
   background: var(--mp-surface);
@@ -1007,30 +977,6 @@ html[data-theme="dark"] .Select-control:hover {
   font-weight: 600;
   line-height: 1.1;
   color: var(--mp-text);
-}
-
-.mp-doc-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.9rem;
-  background: var(--mp-surface);
-  border: 1px solid var(--mp-border);
-  border-radius: 6px;
-  color: var(--mp-text);
-  font-size: 0.9rem;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: border-color 0.15s ease, color 0.15s ease;
-}
-
-.mp-doc-button:hover {
-  border-color: var(--mp-primary);
-  color: var(--mp-primary-dark);
-}
-
-.mp-doc-button .icon {
-  color: var(--mp-primary);
 }
 
 .mp-dashboard-body {

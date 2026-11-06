@@ -1,8 +1,4 @@
-"""Page registry: maps URL paths to page layouts.
-
-To add a page, create a module exposing a ``layout()`` function and register it
-here. Dynamic routes receive the remaining path segment.
-"""
+"""Page registry: maps URL paths to page layouts."""
 
 from __future__ import annotations
 
@@ -16,43 +12,25 @@ from ..features.catalog import feature_pages
 @dataclass(frozen=True)
 class Page:
     title: str
-    nav_key: str | None
     layout: Callable[..., Any]
 
 
-@dataclass(frozen=True)
-class DynamicRoute:
-    prefix: str
-    title: str
-    nav_key: str | None
-    layout: Callable[[str], Any]
-
-    def match(self, pathname: str) -> str | None:
-        if not pathname.startswith(self.prefix):
-            return None
-        remainder = pathname[len(self.prefix):]
-        return remainder or None
-
-
 _FEATURE_PAGES = {
-    feature.route: Page(feature.title, "/features", feature.layout)
+    feature.route: Page(feature.title, feature.layout)
     for feature in feature_pages().values()
 }
 
 STATIC_PAGES: dict[str, Page] = {
-    "/": Page("Dashboard", "/", home.layout),
-    "/about": Page("About", "/about", about.layout),
-    "/features": Page("Features", "/features", features.layout),
+    "/": Page("Dashboard", home.layout),
+    "/about": Page("About", about.layout),
+    "/features": Page("Features", features.layout),
     **_FEATURE_PAGES,
 }
-
-DYNAMIC_ROUTES: list[DynamicRoute] = []
 
 
 @dataclass(frozen=True)
 class Resolved:
     title: str
-    nav_key: str | None
     layout: Any
     found: bool
 
@@ -69,11 +47,6 @@ def resolve(pathname: str | None) -> Resolved:
 
     if path in STATIC_PAGES:
         page = STATIC_PAGES[path]
-        return Resolved(page.title, page.nav_key, page.layout(), True)
+        return Resolved(page.title, page.layout(), True)
 
-    for route in DYNAMIC_ROUTES:
-        dynamic_id = route.match(path)
-        if dynamic_id:
-            return Resolved(route.title, route.nav_key, route.layout(dynamic_id), True)
-
-    return Resolved("Not found", None, not_found.layout(), False)
+    return Resolved("Not found", not_found.layout(), False)
