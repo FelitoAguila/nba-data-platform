@@ -70,8 +70,63 @@ SIDEBAR_ITEMS: tuple[SidebarItem, ...] = (
     SidebarItem("Features Overview", "fa-solid fa-table-cells", href="/features"),
 )
 
-FOOTER_LINKS: list[tuple[str, str]] = [
-    ("Documentation", "https://dash.plotly.com/"),
-    ("GitHub", "https://github.com/"),
-    ("Contact", "mailto:feedback@example.com"),
-]
+@dataclass(frozen=True)
+class FooterLink:
+    label: str
+    href: str
+    icon: str | None = None
+    external: bool = False
+
+
+@dataclass(frozen=True)
+class FooterSection:
+    title: str
+    links: tuple[FooterLink, ...]
+
+
+FOOTER_SECTIONS: tuple[FooterSection, ...] = (
+    FooterSection(
+        "Explore",
+        (
+            FooterLink("Overview", "/"),
+            FooterLink("Features", "/features"),
+            FooterLink("About", "/about"),
+        ),
+    ),
+    FooterSection(
+        "Project",
+        (
+            FooterLink("Source code", "#", "fa-brands fa-github", external=True),
+            FooterLink("Architecture", "#"),
+            FooterLink("Data notes", "#"),
+        ),
+    ),
+    FooterSection(
+        "Connect",
+        (
+            FooterLink(
+                "GitHub",
+                "https://github.com/FelitoAguila",
+                "fa-brands fa-github",
+                external=True,
+            ),
+            FooterLink(
+                "LinkedIn",
+                "https://www.linkedin.com/in/felix-aguila/",
+                "fa-brands fa-linkedin",
+                external=True,
+            ),
+            FooterLink(
+                "Website",
+                "https://felitoaguila.github.io/",
+                "fa-solid fa-globe",
+                external=True,
+            ),
+        ),
+    ),
+)
+
+FOOTER_DISCLAIMER = (
+    "Data via NBA Stats / nba_api. Not affiliated with the NBA."
+)
+FOOTER_POWERED_BY = "Built with Dash, BigQuery, and DuckDB."
