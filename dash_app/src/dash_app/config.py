@@ -20,6 +20,7 @@ APP_COPYRIGHT = "NBA Analytics"
 APP_LICENSE = "MIT"
 
 GITHUB_PROFILE_URL = "https://github.com/FelitoAguila"
+GITHUB_REPO_URL = "https://github.com/FelitoAguila/nba-data-platform"
 LINKEDIN_URL = "https://www.linkedin.com/in/felix-aguila/"
 WEBSITE_URL = "https://felitoaguila.github.io/"
 
@@ -100,9 +101,12 @@ FOOTER_SECTIONS: tuple[FooterSection, ...] = (
     FooterSection(
         "Project",
         (
-            FooterLink("Source code", "#", "fa-brands fa-github", external=True),
-            FooterLink("Architecture", "#"),
-            FooterLink("Data notes", "#"),
+            FooterLink(
+                "Source code",
+                GITHUB_REPO_URL,
+                "fa-brands fa-github",
+                external=True,
+            ),
         ),
     ),
     FooterSection(

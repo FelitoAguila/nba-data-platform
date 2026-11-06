@@ -20,7 +20,10 @@ def test_footer_contains_sections_and_attribution() -> None:
     assert "/features" in payload
     assert "/about" in payload
     assert "https://github.com/FelitoAguila" in payload
+    assert config.GITHUB_REPO_URL in payload
     assert "https://www.linkedin.com/in/felix-aguila/" in payload
     assert "https://felitoaguila.github.io/" in payload
     assert "mailto:" not in payload
     assert "feloaguila@gmail.com" not in payload
+    assert "Architecture" not in payload
+    assert "Data notes" not in payload
