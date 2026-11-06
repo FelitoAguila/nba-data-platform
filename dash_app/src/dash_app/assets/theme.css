@@ -140,6 +140,11 @@ body {
   padding-top: 0.5rem;
 }
 
+.mp-nav-dropdown .navbar-divider {
+  background: var(--mp-border);
+  margin: 0.4rem 0;
+}
+
 .mp-navbar .navbar-dropdown .navbar-item {
   color: var(--mp-text);
 }

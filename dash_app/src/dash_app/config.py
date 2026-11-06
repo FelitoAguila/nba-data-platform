@@ -44,16 +44,22 @@ class NavItem:
     external: bool = False
 
 
+@dataclass(frozen=True)
+class NavDivider:
+    pass
+
+
 NAV_LINKS: list[NavItem] = [
     NavItem("Features", "/features"),
 ]
 
-ABOUT_MENU: list[NavItem] = [
+ABOUT_MENU: list[NavItem | NavDivider] = [
     NavItem("About", "/about", "fa-solid fa-circle-info"),
-    NavItem("Authors", "/about#authors", "fa-solid fa-users"),
-    NavItem("GitHub", "https://github.com/", "fa-brands fa-github", external=True),
-    NavItem("Documentation", "https://dash.plotly.com/", "fa-solid fa-book", external=True),
-    NavItem("Contact", "mailto:feedback@example.com", "fa-solid fa-envelope", external=True),
+    NavItem("Source code", GITHUB_REPO_URL, "fa-solid fa-code", external=True),
+    NavDivider(),
+    NavItem("GitHub", GITHUB_PROFILE_URL, "fa-brands fa-github", external=True),
+    NavItem("LinkedIn", LINKEDIN_URL, "fa-brands fa-linkedin", external=True),
+    NavItem("Website", WEBSITE_URL, "fa-solid fa-globe", external=True),
 ]
 
 

@@ -31,6 +31,10 @@ def nav_links() -> list[object]:
 def _about_dropdown() -> html.Div:
     items: list[object] = []
     for item in config.ABOUT_MENU:
+        if isinstance(item, config.NavDivider):
+            items.append(html.Hr(className="navbar-divider"))
+            continue
+
         children = _item_children(item)
         if item.external:
             items.append(
