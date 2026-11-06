@@ -19,6 +19,10 @@ APP_AUTHOR = "Felix Manuel Aguila Alonso"
 APP_COPYRIGHT = "NBA Analytics"
 APP_LICENSE = "MIT"
 
+GITHUB_PROFILE_URL = "https://github.com/FelitoAguila"
+LINKEDIN_URL = "https://www.linkedin.com/in/felix-aguila/"
+WEBSITE_URL = "https://felitoaguila.github.io/"
+
 PRIMARY_COLOR = "hsl(171, 100%, 41%)"
 PRIMARY_COLOR_HEX = "#00d1b2"
 
@@ -106,19 +110,19 @@ FOOTER_SECTIONS: tuple[FooterSection, ...] = (
         (
             FooterLink(
                 "GitHub",
-                "https://github.com/FelitoAguila",
+                GITHUB_PROFILE_URL,
                 "fa-brands fa-github",
                 external=True,
             ),
             FooterLink(
                 "LinkedIn",
-                "https://www.linkedin.com/in/felix-aguila/",
+                LINKEDIN_URL,
                 "fa-brands fa-linkedin",
                 external=True,
             ),
             FooterLink(
                 "Website",
-                "https://felitoaguila.github.io/",
+                WEBSITE_URL,
                 "fa-solid fa-globe",
                 external=True,
             ),

@@ -13,9 +13,16 @@ def page_header(
     title: str,
     breadcrumb: Sequence[tuple[str, str]],
     *,
-    icon: str = "fa-solid fa-table-cells",
+    icon: str | None = "fa-solid fa-table-cells",
     action: Any = None,
 ) -> html.Div:
+    heading_children: list[object] = []
+    if icon:
+        heading_children.append(
+            html.Span(html.I(className=icon), className="icon mp-page-icon")
+        )
+    heading_children.append(html.H1(title, className="mp-page-title"))
+
     return html.Div(
         className="mp-page-header",
         children=[
@@ -25,10 +32,7 @@ def page_header(
                 children=[
                     html.Div(
                         className="mp-page-heading",
-                        children=[
-                            html.Span(html.I(className=icon), className="icon mp-page-icon"),
-                            html.H1(title, className="mp-page-title"),
-                        ],
+                        children=heading_children,
                     ),
                     action,
                 ],
