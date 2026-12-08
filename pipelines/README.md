@@ -1,25 +1,139 @@
 # Pipelines
 
-> Work in progress.
+Raw data ingestion for the NBA Analytics platform.
 
-This project will own ingestion and transformation for the NBA Analytics platform.
+The first implemented slice ingests:
 
-Planned responsibilities:
+- static NBA teams;
+- static NBA players;
+- player game logs for a requested season, via
+  `LeagueGameFinder(player_or_team_abbreviation="P")`.
 
-- ingest raw NBA data;
-- store raw data in open table formats;
-- transform data with DuckDB;
-- publish curated gold-layer tables and views to BigQuery.
+Each successful entity writes:
 
-The `dash_app` does not depend on this project yet. It currently reads the existing
-BigQuery datasets directly through its own data layer.
+- the source payload as JSON in `landing/`;
+- source-shaped Parquet with ingestion metadata in `raw/`;
+- a run manifest in `manifests/`.
 
-Planned direction:
+DuckDB transformations and BigQuery gold-layer publishing are not implemented yet.
+
+## Design documents
+
+- [Source contract](docs/source-contract.md)
+- [Ingestion specification](docs/ingestion-spec.md)
+
+## Requirements
+
+- Python >= 3.12
+- [uv](https://docs.astral.sh/uv/)
+
+## Usage
+
+All commands run from the repository root.
+
+```bash
+# Static reference data
+uv run --project pipelines pipelines ingest teams
+uv run --project pipelines pipelines ingest players
+
+# One season
+uv run --project pipelines pipelines ingest game-logs --season 2026-27
+
+# Several seasons
+uv run --project pipelines pipelines ingest game-logs \
+  --seasons 2025-26 2026-27
+
+# Inclusive historical range
+uv run --project pipelines pipelines ingest game-logs \
+  --season-start 1983-84 --season-end 2025-26
+
+# Everything for a season
+uv run --project pipelines pipelines ingest all --season 2026-27
+
+# Everything across an inclusive range
+uv run --project pipelines pipelines ingest all \
+  --season-start 2024-25 --season-end 2026-27
+```
+
+Use exactly one season selector: `--season`, `--seasons`, or
+`--season-start`/`--season-end`. Range bounds are inclusive and must be used together.
+
+The CLI exits with:
+
+- `0` on success;
+- `1` on ingestion failure;
+- `2` on configuration or argument errors.
+
+## Local data layout
+
+Defaults:
 
 ```text
-raw NBA data
-    ↓
-open table formats
+pipelines/data/
+├── landing/
+│   └── nba_api/
+│       ├── static_teams/teams.json
+│       ├── static_players/players.json
+│       └── player_game_logs/season=2026-27/response.json
+├── raw/
+│   └── nba_api/
+│       ├── static_teams/teams.parquet
+│       ├── static_players/players.parquet
+│       └── player_game_logs/season=2026-27/player_game_logs.parquet
+├── manifests/
+└── quarantine/
+```
+
+`pipelines/data/` is gitignored. Canonical files are overwritten on each successful run;
+v1 does not keep historical snapshots. Failed landing payloads are preserved under
+`quarantine/`.
+
+## Configuration
+
+Environment variables:
+
+| Variable | Default |
+|---|---|
+| `PIPELINES_RAW_ROOT` | `pipelines/data/raw` |
+| `PIPELINES_LANDING_ROOT` | `pipelines/data/landing` |
+| `PIPELINES_MANIFEST_ROOT` | `pipelines/data/manifests` |
+| `PIPELINES_QUARANTINE_ROOT` | `pipelines/data/quarantine` |
+| `NBA_API_TIMEOUT_SECONDS` | `60` |
+| `NBA_API_MAX_RETRIES` | `3` |
+| `NBA_API_RETRY_BACKOFF_SECONDS` | `2.0` |
+| `NBA_API_REQUEST_SPACING_SECONDS` | `1.0` |
+| `PIPELINES_LOG_LEVEL` | `INFO` |
+| `PIPELINES_SCHEMA_VERSION` | `1` |
+
+No credentials are required for the current sources.
+
+## Quality checks
+
+Critical checks block a run:
+
+- expected columns;
+- non-empty response;
+- required IDs;
+- strict `GAME_DATE` parsing;
+- season consistency;
+- duplicate game/player key;
+- plausible row counts.
+
+Extra columns are reported as warnings. Business rules such as score formulas belong in
+transformations, not raw ingestion.
+
+## Tests and lint
+
+```bash
+uv run --project pipelines pytest pipelines/tests
+uv run --project pipelines ruff check pipelines
+uv run --project pipelines ruff format --check pipelines
+```
+
+## Direction
+
+```text
+raw nba_api data
     ↓
 DuckDB transformations
     ↓

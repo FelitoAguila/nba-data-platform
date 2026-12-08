@@ -1,4 +1,4 @@
-.PHONY: dash-app test test-unit check lint format
+.PHONY: dash-app test test-unit check lint format test-pipelines lint-pipelines
 
 # Run the Dash app
 dash-app:
@@ -24,3 +24,12 @@ lint:
 # Apply formatting changes
 format:
 	uv run --project dash_app ruff format dash_app
+
+# Run pipelines tests; no network required
+test-pipelines:
+	uv run --project pipelines pytest pipelines/tests
+
+# Run pipelines lint and formatting checks
+lint-pipelines:
+	uv run --project pipelines ruff check pipelines
+	uv run --project pipelines ruff format --check pipelines

@@ -24,14 +24,26 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
 
-      - name: Install dependencies
+      - name: Install dash_app dependencies
         run: uv sync --project dash_app --locked
 
-      - name: Lint
+      - name: Lint dash_app
         run: uv run --project dash_app ruff check dash_app
 
-      - name: Check formatting
+      - name: Check dash_app formatting
         run: uv run --project dash_app ruff format --check dash_app
 
-      - name: Run tests
+      - name: Run dash_app tests
         run: uv run --project dash_app pytest dash_app/tests
+
+      - name: Install pipelines dependencies
+        run: uv sync --project pipelines --locked
+
+      - name: Lint pipelines
+        run: uv run --project pipelines ruff check pipelines
+
+      - name: Check pipelines formatting
+        run: uv run --project pipelines ruff format --check pipelines
+
+      - name: Run pipelines tests
+        run: uv run --project pipelines pytest pipelines/tests

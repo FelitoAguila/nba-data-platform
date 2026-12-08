@@ -40,9 +40,9 @@ Dash pages / features / callbacks
 
 The Dash app is separated from the data layer. Pages and callbacks call typed repository
 methods; query builders construct parameterized SQL; the client applies timeouts, query
-cache use, and byte limits. BigQuery is currently the analytical source of truth. A future
-pipeline will add raw open-table-format ingestion, DuckDB transformations, and curated
-BigQuery gold-layer tables.
+cache use, and byte limits. BigQuery is currently the analytical source of truth. The
+`pipelines` project now handles raw `nba_api` ingestion; future phases will add DuckDB
+transformations and curated BigQuery gold-layer tables.
 
 ## Requirements
 
@@ -109,6 +109,10 @@ make test-unit
 # Run Ruff lint and formatting checks
 make lint
 
+# Run pipeline tests and checks
+make test-pipelines
+make lint-pipelines
+
 # Apply Ruff formatting
 make format
 ```
@@ -126,7 +130,7 @@ Use `--skip-summary` to run only the `SELECT 1` connectivity check.
 ```text
 nba-platform/
 ├── dash_app/     # Dash web app and typed data layer
-├── pipelines/    # Planned data ingestion and transformation pipelines
+├── pipelines/    # Raw nba_api ingestion and future transformations
 ├── notebooks/    # Local exploration (gitignored)
 ├── sample-data/  # Local schema/data samples (gitignored)
 └── secrets/      # Local credentials (gitignored)
