@@ -47,3 +47,19 @@ jobs:
 
       - name: Run pipelines tests
         run: uv run --project pipelines pytest pipelines/tests
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.3"
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive infra/terraform
+
+      - name: Validate Terraform bootstrap
+        working-directory: infra/terraform/bootstrap
+        run: terraform init -backend=false && terraform validate
+
+      - name: Validate Terraform main
+        working-directory: infra/terraform
+        run: terraform init -backend=false && terraform validate

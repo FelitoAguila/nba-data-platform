@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import logging
-import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import PurePosixPath
 from typing import Any
 from uuid import uuid4
 
@@ -16,17 +15,11 @@ import nba_api
 import pandas as pd
 
 from pipelines import paths
+from pipelines.backends import LANDING, RAW, StorageBackend, StoredObject
 from pipelines.config import Settings
 from pipelines.errors import SourceError
 from pipelines.metadata import add_metadata, utc_now_iso
 from pipelines.sources import game_logs, players, teams
-from pipelines.storage import (
-    atomic_write_json,
-    commit_staged,
-    discard,
-    stage_json,
-    stage_parquet,
-)
 from pipelines.validation import (
     QualityReport,
     validate_player_game_logs,
@@ -47,8 +40,8 @@ class EntityResult:
     bytes_written: int
     quality_checks: str
     warnings: list[str]
-    landing_path: Path
-    raw_path: Path
+    landing_uri: str
+    raw_uri: str
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -60,8 +53,8 @@ class EntityResult:
             "bytes_written": self.bytes_written,
             "quality_checks": self.quality_checks,
             "warnings": self.warnings,
-            "landing_path": str(self.landing_path),
-            "raw_path": str(self.raw_path),
+            "landing_uri": self.landing_uri,
+            "raw_uri": self.raw_uri,
         }
 
 
@@ -71,17 +64,19 @@ class RunContext:
     started_at: str
     mode: str
     source_package_version: str
+    storage: StorageBackend
     entities: list[EntityResult] = field(default_factory=list)
     error: str | None = None
 
     @classmethod
-    def create(cls, mode: str = "manual") -> RunContext:
+    def create(cls, storage: StorageBackend, mode: str = "manual") -> RunContext:
         now = datetime.now(UTC)
         return cls(
             run_id=f"{now.strftime('%Y%m%dT%H%M%SZ')}-{uuid4().hex[:8]}",
             started_at=now.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
             mode=mode,
             source_package_version=getattr(nba_api, "__version__", "unknown"),
+            storage=storage,
         )
 
     def add(self, result: EntityResult) -> None:
@@ -113,23 +108,26 @@ def _call_with_retries[T](
     raise AssertionError("unreachable")
 
 
-def _quarantine(
-    settings: Settings,
+def _quarantine_payload(
+    *,
     context: RunContext,
     entity: str,
     season: str | None,
-    temp_path: Path,
+    landing_key: str,
+    payload: Any,
 ) -> None:
-    destination = (
-        settings.quarantine_root
-        / context.run_id
-        / entity
-        / (f"season={season}" if season else "_")
-        / temp_path.name
-    )
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    os.replace(temp_path, destination)
-    logger.warning("preserved failed landing payload at %s", destination)
+    try:
+        stored = context.storage.write_quarantine(
+            context.run_id,
+            entity,
+            season,
+            PurePosixPath(landing_key).name,
+            payload,
+        )
+    except Exception:
+        logger.exception("could not preserve failed landing payload for %s", entity)
+        return
+    logger.warning("preserved failed landing payload at %s", stored.uri)
 
 
 def _ingest_entity(
@@ -142,16 +140,10 @@ def _ingest_entity(
     raw_payload: Any,
     frame: pd.DataFrame,
     validator: Callable[[pd.DataFrame], QualityReport],
-    landing_path: Path,
-    raw_path: Path,
+    landing_key: str,
+    raw_key: str,
 ) -> EntityResult:
-    landing_temp: Path | None = None
-    raw_temp: Path | None = None
-    landing_committed = False
-    raw_committed = False
-
     try:
-        landing_temp = stage_json(landing_path, raw_payload)
         quality = validator(frame)
         enriched = add_metadata(
             frame,
@@ -162,18 +154,18 @@ def _ingest_entity(
             season=season,
             schema_version=settings.schema_version,
         )
-        raw_temp = stage_parquet(raw_path, enriched)
-
-        commit_staged(landing_temp, landing_path)
-        landing_committed = True
-        commit_staged(raw_temp, raw_path)
-        raw_committed = True
     except Exception:
-        if landing_temp is not None and not landing_committed:
-            _quarantine(settings, context, entity, season, landing_temp)
-        if raw_temp is not None and not raw_committed:
-            discard(raw_temp)
+        _quarantine_payload(
+            context=context,
+            entity=entity,
+            season=season,
+            landing_key=landing_key,
+            payload=raw_payload,
+        )
         raise
+
+    landing = context.storage.write_json(LANDING, landing_key, raw_payload)
+    raw = context.storage.write_parquet(RAW, raw_key, enriched)
 
     games = int(frame["GAME_ID"].nunique()) if "GAME_ID" in frame.columns else None
     result = EntityResult(
@@ -182,18 +174,13 @@ def _ingest_entity(
         rows=len(frame),
         games=games,
         files_written=2,
-        bytes_written=landing_path.stat().st_size + raw_path.stat().st_size,
+        bytes_written=landing.bytes_written + raw.bytes_written,
         quality_checks=quality.status,
         warnings=list(quality.warnings),
-        landing_path=landing_path,
-        raw_path=raw_path,
+        landing_uri=landing.uri,
+        raw_uri=raw.uri,
     )
-    logger.info(
-        "wrote %s rows to %s and %s",
-        result.rows,
-        landing_path,
-        raw_path,
-    )
+    logger.info("wrote %s rows to %s and %s", result.rows, landing.uri, raw.uri)
     if result.warnings:
         logger.warning("quality warnings for %s: %s", entity, "; ".join(result.warnings))
     return result
@@ -211,8 +198,8 @@ def ingest_static_teams(settings: Settings, context: RunContext) -> EntityResult
         raw_payload=payload,
         frame=frame,
         validator=validate_static_teams,
-        landing_path=paths.static_teams_landing(settings),
-        raw_path=paths.static_teams_raw(settings),
+        landing_key=paths.static_teams_landing_key(),
+        raw_key=paths.static_teams_raw_key(),
     )
     context.add(result)
     return result
@@ -230,8 +217,8 @@ def ingest_static_players(settings: Settings, context: RunContext) -> EntityResu
         raw_payload=payload,
         frame=frame,
         validator=validate_static_players,
-        landing_path=paths.static_players_landing(settings),
-        raw_path=paths.static_players_raw(settings),
+        landing_key=paths.static_players_landing_key(),
+        raw_key=paths.static_players_raw_key(),
     )
     context.add(result)
     return result
@@ -256,19 +243,19 @@ def ingest_player_game_logs(
         raw_payload=raw_json,
         frame=frame,
         validator=lambda data: validate_player_game_logs(data, season),
-        landing_path=paths.player_game_logs_landing(settings, season),
-        raw_path=paths.player_game_logs_raw(settings, season),
+        landing_key=paths.player_game_logs_landing_key(season),
+        raw_key=paths.player_game_logs_raw_key(season),
     )
     context.add(result)
     return result
 
 
-def write_manifest(settings: Settings, context: RunContext, status: str) -> Path:
-    manifest_path = settings.manifest_root / f"{context.run_id}.json"
+def write_manifest(context: RunContext, status: str) -> StoredObject:
     payload = {
         "run_id": context.run_id,
         "source": "nba_api",
         "source_package_version": context.source_package_version,
+        "storage_backend": context.storage.backend_name,
         "mode": context.mode,
         "started_at": context.started_at,
         "finished_at": utc_now_iso(),
@@ -276,6 +263,6 @@ def write_manifest(settings: Settings, context: RunContext, status: str) -> Path
         "error": context.error,
         "entities": [result.to_dict() for result in context.entities],
     }
-    atomic_write_json(manifest_path, payload)
-    logger.info("wrote run manifest to %s", manifest_path)
-    return manifest_path
+    stored = context.storage.write_manifest(context.run_id, payload)
+    logger.info("wrote run manifest to %s", stored.uri)
+    return stored

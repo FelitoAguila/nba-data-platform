@@ -15,6 +15,9 @@ def test_from_env_uses_defaults() -> None:
     assert settings.landing_root.name == "landing"
     assert settings.manifest_root.name == "manifests"
     assert settings.quarantine_root.name == "quarantine"
+    assert settings.storage_backend == "local"
+    assert settings.gcs_bucket is None
+    assert settings.gcs_prefix == ""
     assert settings.timeout_seconds == 60
     assert settings.max_retries == 3
     assert settings.log_level == "INFO"
@@ -26,6 +29,10 @@ def test_from_env_reads_overrides(tmp_path: Path) -> None:
         "PIPELINES_LANDING_ROOT": str(tmp_path / "landing"),
         "PIPELINES_MANIFEST_ROOT": str(tmp_path / "manifests"),
         "PIPELINES_QUARANTINE_ROOT": str(tmp_path / "quarantine"),
+        "PIPELINES_STORAGE_BACKEND": "gcs",
+        "PIPELINES_GCS_BUCKET": "gs://my-bucket/",
+        "PIPELINES_GCS_PREFIX": "/dev/",
+        "PIPELINES_GCS_PROJECT": "my-project",
         "NBA_API_TIMEOUT_SECONDS": "7",
         "NBA_API_MAX_RETRIES": "2",
         "NBA_API_RETRY_BACKOFF_SECONDS": "0.5",
@@ -37,6 +44,10 @@ def test_from_env_reads_overrides(tmp_path: Path) -> None:
     settings = Settings.from_env(env)
 
     assert settings.raw_root == tmp_path / "raw"
+    assert settings.storage_backend == "gcs"
+    assert settings.gcs_bucket == "my-bucket"
+    assert settings.gcs_prefix == "dev"
+    assert settings.gcs_project == "my-project"
     assert settings.timeout_seconds == 7
     assert settings.max_retries == 2
     assert settings.retry_backoff_seconds == 0.5
@@ -96,3 +107,23 @@ def test_season_range_rejects_reversed_bounds() -> None:
 def test_season_range_rejects_invalid_bounds() -> None:
     with pytest.raises(ConfigurationError):
         season_range("2026", "2026-27")
+
+
+def test_gcs_backend_requires_bucket() -> None:
+    with pytest.raises(ConfigurationError, match="PIPELINES_GCS_BUCKET"):
+        Settings.from_env({"PIPELINES_STORAGE_BACKEND": "gcs"})
+
+
+def test_invalid_storage_backend_raises() -> None:
+    with pytest.raises(ConfigurationError, match="PIPELINES_STORAGE_BACKEND"):
+        Settings.from_env({"PIPELINES_STORAGE_BACKEND": "s3"})
+
+
+def test_gcs_bucket_rejects_path_segments() -> None:
+    with pytest.raises(ConfigurationError, match="bucket name"):
+        Settings.from_env(
+            {
+                "PIPELINES_STORAGE_BACKEND": "gcs",
+                "PIPELINES_GCS_BUCKET": "bucket/prefix",
+            }
+        )

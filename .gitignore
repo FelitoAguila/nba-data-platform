@@ -23,3 +23,13 @@ secrets/
 notebooks/
 sample-data/
 pipelines/data/
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+*.tfvars
+backend.hcl

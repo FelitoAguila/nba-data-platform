@@ -7,6 +7,7 @@ import logging
 import sys
 import time
 
+from pipelines.backends import get_storage
 from pipelines.config import Settings, season_range, validate_season
 from pipelines.errors import ConfigurationError, PipelineError
 from pipelines.run import (
@@ -96,7 +97,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     _configure_logging(settings.log_level)
-    context = RunContext.create()
+    context = RunContext.create(storage=get_storage(settings))
 
     try:
         if args.entity == "teams":
@@ -119,11 +120,11 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(f"unknown entity: {args.entity}")
     except Exception as exc:
         context.error = str(exc)
-        write_manifest(settings, context, "failed")
+        write_manifest(context, "failed")
         if isinstance(exc, PipelineError):
             print(f"Ingestion error: {exc}", file=sys.stderr)
         logger.exception("ingestion failed")
         return 1
 
-    write_manifest(settings, context, "success")
+    write_manifest(context, "success")
     return 0
