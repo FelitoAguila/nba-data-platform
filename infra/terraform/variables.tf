@@ -25,6 +25,17 @@ variable "service_account_id" {
   }
 }
 
+variable "audit_service_account_id" {
+  description = "Account ID for the read-only audit service account."
+  type        = string
+  default     = "nba-audits-reader"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{4,28}[a-z0-9]$", var.audit_service_account_id))
+    error_message = "audit_service_account_id must be 6-30 lowercase letters, digits, or hyphens."
+  }
+}
+
 variable "operator_principal" {
   description = "Optional IAM principal allowed to impersonate the pipeline service account, e.g. user:you@example.com."
   type        = string

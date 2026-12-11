@@ -26,8 +26,9 @@ The main configuration manages:
 
 - one private GCS bucket for pipeline data;
 - one dedicated pipeline ingestion service account;
-- bucket IAM for that service account;
-- optional permission for a human operator to impersonate the service account;
+- one dedicated read-only audit service account;
+- bucket IAM for both service accounts;
+- optional permission for a human operator to impersonate either service account;
 - quarantine lifecycle rules.
 
 It does not create service-account JSON keys.
@@ -136,35 +137,66 @@ terraform apply
 
 ---
 
-## 3. Configure the pipeline for GCS
+## 3. Configure the pipeline and audits for GCS
 
-After apply, read the outputs:
+After apply, read all outputs **before** switching ADC away from your user account:
 
 ```bash
-terraform output bucket_name
-terraform output service_account_email
+export DATA_BUCKET="$(terraform output -raw bucket_name)"
+export PIPELINE_SA_EMAIL="$(terraform output -raw service_account_email)"
+export AUDIT_SA_EMAIL="$(terraform output -raw audit_service_account_email)"
 ```
 
-Configure Application Default Credentials to impersonate the pipeline service account:
+Now configure Application Default Credentials to impersonate the pipeline service
+account:
 
 ```bash
 gcloud auth application-default login \
-  --impersonate-service-account="$(terraform output -raw service_account_email)"
+  --impersonate-service-account="$PIPELINE_SA_EMAIL"
 ```
 
 Set the pipeline environment:
 
 ```bash
 export PIPELINES_STORAGE_BACKEND=gcs
-export PIPELINES_GCS_BUCKET="$(terraform output -raw bucket_name)"
+export PIPELINES_GCS_BUCKET="$DATA_BUCKET"
 export PIPELINES_GCS_PROJECT="your-gcp-project-id"
-export PIPELINES_GCS_PREFIX="dev"   # optional
+export PIPELINES_GCS_PREFIX=""
 ```
+
+Keep the prefix empty for now. The current quarantine lifecycle rule matches
+`quarantine/` at the bucket root; a non-empty prefix would prevent that rule from matching.
 
 Then run from the repository root:
 
 ```bash
 uv run --project pipelines pipelines ingest all --season 2026-27
+```
+
+### Configure the audits project
+
+The audit service account has read-only object access to the data bucket.
+
+Switch ADC to the audit service account:
+
+```bash
+gcloud auth application-default login \
+  --impersonate-service-account="$AUDIT_SA_EMAIL"
+```
+
+Set the audit-specific environment variables:
+
+```bash
+export AUDITS_GCS_BUCKET="$DATA_BUCKET"
+export AUDITS_GCS_PROJECT="your-gcp-project-id"
+export AUDITS_GCS_PREFIX=""
+```
+
+Run:
+
+```bash
+uv run --project audits audits gcs
+uv run --project audits audits gcs --deep
 ```
 
 ---
@@ -208,6 +240,9 @@ terraform state list
 
 # Show outputs
 terraform output
+terraform output -raw bucket_name
+terraform output -raw service_account_email
+terraform output -raw audit_service_account_email
 ```
 
 ---
@@ -242,9 +277,22 @@ Check:
 - `PIPELINES_STORAGE_BACKEND=gcs`;
 - `PIPELINES_GCS_BUCKET`;
 - ADC impersonation is active;
-- the service account has `roles/storage.objectAdmin` on the data bucket.
+- the pipeline service account has `roles/storage.objectAdmin` on the data bucket.
 
 ### Impersonation fails
 
 Confirm that `operator_principal` matches the active user and that the main Terraform
 configuration was applied after setting it.
+
+### Audit cannot read GCS
+
+Confirm that ADC is impersonating the audit service account, not the pipeline service
+account:
+
+```bash
+gcloud auth application-default login \
+  --impersonate-service-account="$AUDIT_SA_EMAIL"
+```
+
+The audit service account has `roles/storage.objectViewer` on the data bucket and no
+access to Terraform state.
