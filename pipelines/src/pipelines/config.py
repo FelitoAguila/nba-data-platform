@@ -6,6 +6,7 @@ import os
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 from pipelines.errors import ConfigurationError
@@ -19,6 +20,17 @@ DEFAULT_QUARANTINE_ROOT = PROJECT_ROOT / "data" / "quarantine"
 SEASON_PATTERN = re.compile(r"^(\d{4})-(\d{2})$")
 LOG_LEVELS = {"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"}
 STORAGE_BACKENDS = {"local", "gcs"}
+
+
+def season_label(start_year: int) -> str:
+    return f"{start_year}-{(start_year + 1) % 100:02d}"
+
+
+def current_season(now: datetime | None = None) -> str:
+    """Return the most recent NBA season label for the current date."""
+    current = now or datetime.now(UTC)
+    start_year = current.year if current.month >= 10 else current.year - 1
+    return season_label(start_year)
 
 
 def validate_season(season: str) -> str:
@@ -44,7 +56,7 @@ def season_range(start: str, end: str) -> list[str]:
         raise ConfigurationError(
             f"season start must be before or equal to season end, got {start!r} to {end!r}"
         )
-    return [f"{year}-{(year + 1) % 100:02d}" for year in range(start_year, end_year + 1)]
+    return [season_label(year) for year in range(start_year, end_year + 1)]
 
 
 def _read_int(

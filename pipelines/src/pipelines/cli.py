@@ -8,7 +8,7 @@ import sys
 import time
 
 from pipelines.backends import get_storage
-from pipelines.config import Settings, season_range, validate_season
+from pipelines.config import Settings, current_season, season_range, validate_season
 from pipelines.errors import ConfigurationError, PipelineError
 from pipelines.run import (
     RunContext,
@@ -41,7 +41,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _add_season_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--season", help="single season, e.g. 2026-27")
+    parser.add_argument(
+        "--season",
+        help="single season, e.g. 2026-27, or current",
+    )
     parser.add_argument(
         "--seasons",
         nargs="+",
@@ -61,6 +64,8 @@ def _requested_seasons(parser: argparse.ArgumentParser, args: argparse.Namespace
 
     try:
         if args.season is not None:
+            if args.season.strip().lower() == "current":
+                return [current_season()]
             return [validate_season(args.season)]
         if args.seasons is not None:
             return [validate_season(season) for season in args.seasons]

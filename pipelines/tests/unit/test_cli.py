@@ -139,3 +139,22 @@ def test_main_rejects_mixed_season_modes(
         )
 
     assert exc_info.value.code == 2
+
+
+def test_main_game_logs_accepts_current_season(
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seasons: list[str] = []
+
+    monkeypatch.setattr(cli.Settings, "from_env", classmethod(lambda cls: settings))
+    monkeypatch.setattr(cli, "current_season", lambda: "2026-27")
+    monkeypatch.setattr(
+        cli,
+        "ingest_player_game_logs",
+        lambda current_settings, context, season: seasons.append(season),
+    )
+    monkeypatch.setattr(cli.time, "sleep", lambda seconds: None)
+
+    assert cli.main(["ingest", "game-logs", "--season", "current"]) == 0
+    assert seasons == ["2026-27"]
