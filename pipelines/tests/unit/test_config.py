@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
-from pipelines.config import Settings, season_range, validate_season
+from pipelines.config import Settings, current_season, season_range, validate_season
 from pipelines.errors import ConfigurationError
 
 
@@ -127,3 +128,16 @@ def test_gcs_bucket_rejects_path_segments() -> None:
                 "PIPELINES_GCS_BUCKET": "bucket/prefix",
             }
         )
+
+
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        (datetime(2026, 10, 1, tzinfo=UTC), "2026-27"),
+        (datetime(2027, 1, 15, tzinfo=UTC), "2026-27"),
+        (datetime(2026, 9, 30, tzinfo=UTC), "2025-26"),
+        (datetime(1999, 12, 1, tzinfo=UTC), "1999-00"),
+    ],
+)
+def test_current_season(now: datetime, expected: str) -> None:
+    assert current_season(now) == expected
