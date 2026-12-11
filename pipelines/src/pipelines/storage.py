@@ -53,10 +53,6 @@ def commit_staged(temp_path: Path, destination: Path) -> None:
         raise StorageError(f"could not replace {destination}") from exc
 
 
-def discard(path: Path) -> None:
-    path.unlink(missing_ok=True)
-
-
 def atomic_write_json(path: Path, payload: Any) -> None:
     temp_path = stage_json(path, payload)
     commit_staged(temp_path, path)

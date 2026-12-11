@@ -18,6 +18,7 @@ DEFAULT_QUARANTINE_ROOT = PROJECT_ROOT / "data" / "quarantine"
 
 SEASON_PATTERN = re.compile(r"^(\d{4})-(\d{2})$")
 LOG_LEVELS = {"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"}
+STORAGE_BACKENDS = {"local", "gcs"}
 
 
 def validate_season(season: str) -> str:
@@ -93,12 +94,16 @@ def _read_path(environ: Mapping[str, str], name: str, default: Path) -> Path:
 
 @dataclass(frozen=True)
 class Settings:
-    """Runtime settings for local raw ingestion."""
+    """Runtime settings for raw ingestion."""
 
+    storage_backend: str = "local"
     raw_root: Path = DEFAULT_RAW_ROOT
     landing_root: Path = DEFAULT_LANDING_ROOT
     manifest_root: Path = DEFAULT_MANIFEST_ROOT
     quarantine_root: Path = DEFAULT_QUARANTINE_ROOT
+    gcs_bucket: str | None = None
+    gcs_prefix: str = ""
+    gcs_project: str | None = None
     timeout_seconds: int = 60
     max_retries: int = 3
     retry_backoff_seconds: float = 2.0
@@ -115,11 +120,33 @@ class Settings:
                 f"PIPELINES_LOG_LEVEL must be one of {sorted(LOG_LEVELS)}, got {log_level!r}"
             )
 
+        storage_backend = env.get("PIPELINES_STORAGE_BACKEND", "local").strip().lower()
+        if storage_backend not in STORAGE_BACKENDS:
+            raise ConfigurationError(
+                f"PIPELINES_STORAGE_BACKEND must be one of {sorted(STORAGE_BACKENDS)}, "
+                f"got {storage_backend!r}"
+            )
+
+        gcs_bucket = env.get("PIPELINES_GCS_BUCKET", "").strip().removeprefix("gs://").strip("/")
+        gcs_prefix = env.get("PIPELINES_GCS_PREFIX", "").strip().strip("/")
+        gcs_project = env.get("PIPELINES_GCS_PROJECT", "").strip() or None
+
+        if storage_backend == "gcs" and not gcs_bucket:
+            raise ConfigurationError("PIPELINES_GCS_BUCKET is required when using GCS storage")
+        if gcs_bucket and "/" in gcs_bucket:
+            raise ConfigurationError(
+                f"PIPELINES_GCS_BUCKET must be a bucket name, got {gcs_bucket!r}"
+            )
+
         return cls(
+            storage_backend=storage_backend,
             raw_root=_read_path(env, "PIPELINES_RAW_ROOT", DEFAULT_RAW_ROOT),
             landing_root=_read_path(env, "PIPELINES_LANDING_ROOT", DEFAULT_LANDING_ROOT),
             manifest_root=_read_path(env, "PIPELINES_MANIFEST_ROOT", DEFAULT_MANIFEST_ROOT),
             quarantine_root=_read_path(env, "PIPELINES_QUARANTINE_ROOT", DEFAULT_QUARANTINE_ROOT),
+            gcs_bucket=gcs_bucket or None,
+            gcs_prefix=gcs_prefix,
+            gcs_project=gcs_project,
             timeout_seconds=_read_int(env, "NBA_API_TIMEOUT_SECONDS", 60, minimum=1),
             max_retries=_read_int(env, "NBA_API_MAX_RETRIES", 3, minimum=1),
             retry_backoff_seconds=_read_float(env, "NBA_API_RETRY_BACKOFF_SECONDS", 2.0),

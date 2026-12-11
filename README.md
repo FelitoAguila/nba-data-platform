@@ -41,14 +41,17 @@ Dash pages / features / callbacks
 The Dash app is separated from the data layer. Pages and callbacks call typed repository
 methods; query builders construct parameterized SQL; the client applies timeouts, query
 cache use, and byte limits. BigQuery is currently the analytical source of truth. The
-`pipelines` project now handles raw `nba_api` ingestion; future phases will add DuckDB
-transformations and curated BigQuery gold-layer tables.
+`pipelines` project now handles raw `nba_api` ingestion to local storage or Google Cloud
+Storage; future phases will add DuckDB transformations and curated BigQuery gold-layer
+tables. Terraform manages the GCS bucket, service account, IAM, APIs, and remote state.
 
 ## Requirements
 
 - Python >= 3.12
 - [uv](https://docs.astral.sh/uv/)
 - A Google Cloud project with BigQuery access
+- Terraform >= 1.9 and the Google Cloud SDK for GCS infrastructure (optional for local
+  pipeline development)
 
 ## Quickstart
 
@@ -113,6 +116,9 @@ make lint
 make test-pipelines
 make lint-pipelines
 
+# Check Terraform formatting and validation
+make terraform-check
+
 # Apply Ruff formatting
 make format
 ```
@@ -131,6 +137,7 @@ Use `--skip-summary` to run only the `SELECT 1` connectivity check.
 nba-platform/
 ├── dash_app/     # Dash web app and typed data layer
 ├── pipelines/    # Raw nba_api ingestion and future transformations
+├── infra/        # Terraform-managed GCP infrastructure
 ├── notebooks/    # Local exploration (gitignored)
 ├── sample-data/  # Local schema/data samples (gitignored)
 └── secrets/      # Local credentials (gitignored)

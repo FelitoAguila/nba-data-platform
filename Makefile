@@ -1,4 +1,4 @@
-.PHONY: dash-app test test-unit check lint format test-pipelines lint-pipelines
+.PHONY: dash-app test test-unit check lint format test-pipelines lint-pipelines terraform-check
 
 # Run the Dash app
 dash-app:
@@ -33,3 +33,9 @@ test-pipelines:
 lint-pipelines:
 	uv run --project pipelines ruff check pipelines
 	uv run --project pipelines ruff format --check pipelines
+
+# Check Terraform formatting and configuration validity
+terraform-check:
+	terraform fmt -check -recursive infra/terraform
+	cd infra/terraform/bootstrap && terraform init -backend=false && terraform validate
+	cd infra/terraform && terraform init -backend=false && terraform validate

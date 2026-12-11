@@ -1,6 +1,6 @@
 # Ingestion Specification — nba_api (v1)
 
-Status: **v1 implemented for static teams, static players, and player game-log backfills**
+Status: **v1 implemented for static teams, static players, and player game-log backfills, with local or GCS storage**
 
 This document defines how the first `pipelines` version will ingest the `nba_api` sources.
 
@@ -83,6 +83,17 @@ Those are planned for later phases.
 
 ## 4. Raw storage layout
 
+Storage is selected with:
+
+```text
+PIPELINES_STORAGE_BACKEND=local   # default
+PIPELINES_STORAGE_BACKEND=gcs
+```
+
+The same logical layout is used for both backends.
+
+### Local layout
+
 Use configurable roots for local development:
 
 ```text
@@ -90,9 +101,43 @@ PIPELINES_RAW_ROOT=./pipelines/data/raw
 PIPELINES_LANDING_ROOT=./pipelines/data/landing
 ```
 
-Defaults resolve to the `pipelines/data/` directory in this repository. The roots can be
-overridden for another local location and later replaced by GCS locations through
-configuration.
+Defaults resolve to the `pipelines/data/` directory in this repository.
+
+### GCS layout
+
+When `PIPELINES_STORAGE_BACKEND=gcs`, the same zones are written under a bucket and
+optional prefix:
+
+```text
+gs://<bucket>/<optional-prefix>/
+├── landing/
+├── raw/
+├── manifests/
+└── quarantine/
+```
+
+The full GCS layout is:
+
+```text
+gs://<bucket>/<optional-prefix>/
+├── landing/
+│   └── nba_api/
+│       ├── static_teams/teams.json
+│       ├── static_players/players.json
+│       └── player_game_logs/season=2026-27/response.json
+├── raw/
+│   └── nba_api/
+│       ├── static_teams/teams.parquet
+│       ├── static_players/players.parquet
+│       └── player_game_logs/season=2026-27/player_game_logs.parquet
+├── manifests/
+│   └── <run_id>.json
+└── quarantine/
+    └── <run_id>/
+        └── <entity>/
+            └── season=<season>/
+                └── <failed-payload>
+```
 
 ### Landing zone: exact source payloads
 
@@ -141,29 +186,31 @@ Keep transformations (renaming, casting, joining, derived fields) out of both.
 
 ### Write semantics
 
-Each canonical file is replaced atomically:
+Local mode writes each canonical file atomically:
 
 ```text
 write landing payload to temporary path
 parse and enrich
 validate
 write raw Parquet to temporary path
-commit landing, then commit raw
+replace landing, then replace raw
 ```
 
-Never truncate a canonical destination before the new files are ready.
+GCS mode stages the JSON and Parquet locally, validates, then uploads each completed file
+to its final GCS object. GCS object uploads are atomic at the object level.
 
-The landing and raw commits are separate atomic file replacements, not one transaction.
-A crash between commits can leave a new landing file with an older raw file; rerunning
-the entity repairs the pair.
+In both modes, landing and raw are separate commits, not one transaction. A crash between
+commits can leave a new landing object with an older raw object; rerunning the entity
+repairs the pair.
 
-On fetch or validation failure, leave the previous canonical files untouched and preserve
-the failed landing payload under a quarantine path for debugging.
+On fetch failure, leave the previous canonical objects untouched. On validation or
+metadata-enrichment failure, also preserve the failed landing payload under a quarantine
+path for debugging.
 
-### Raw storage environment
+### Storage environment
 
-Local only in v1. When moving to GCS later, keep the same logical layout and change the
-configured root.
+Local storage is the default. GCS storage uses Application Default Credentials and the
+Terraform-managed data bucket. See [`infra/terraform/README.md`](../../infra/terraform/README.md).
 
 ---
 
@@ -202,10 +249,14 @@ Do not overwrite source columns with metadata.
 Environment variables:
 
 ```text
+PIPELINES_STORAGE_BACKEND=local
 PIPELINES_RAW_ROOT=./pipelines/data/raw
 PIPELINES_LANDING_ROOT=./pipelines/data/landing
 PIPELINES_MANIFEST_ROOT=./pipelines/data/manifests
 PIPELINES_QUARANTINE_ROOT=./pipelines/data/quarantine
+PIPELINES_GCS_BUCKET=
+PIPELINES_GCS_PREFIX=
+PIPELINES_GCS_PROJECT=
 NBA_API_TIMEOUT_SECONDS=60
 NBA_API_MAX_RETRIES=3
 NBA_API_RETRY_BACKOFF_SECONDS=2
@@ -215,10 +266,10 @@ PIPELINES_SCHEMA_VERSION=1
 ```
 
 Configuration is validated at startup. Missing or invalid values fail with a clear
-message.
+message. `PIPELINES_GCS_BUCKET` is required when the backend is `gcs`.
 
 Do not put credentials in the repository. `nba_api` currently requires no API key for
-these endpoints.
+these endpoints. GCS authentication uses Application Default Credentials.
 
 ---
 
@@ -457,6 +508,7 @@ Each run writes a manifest, for example:
   "run_id": "20261122T140000Z-abc123",
   "source": "nba_api",
   "source_package_version": "x.y.z",
+  "storage_backend": "gcs",
   "mode": "manual",
   "started_at": "2026-11-22T14:00:00Z",
   "finished_at": "2026-11-22T14:01:12Z",
@@ -470,7 +522,9 @@ Each run writes a manifest, for example:
       "files_written": 2,
       "bytes_written": 1234567,
       "quality_checks": "passed",
-      "warnings": []
+      "warnings": [],
+      "landing_uri": "gs://bucket/landing/nba_api/player_game_logs/season=2026-27/response.json",
+      "raw_uri": "gs://bucket/raw/nba_api/player_game_logs/season=2026-27/player_game_logs.parquet"
     }
   ]
 }
@@ -591,16 +645,21 @@ Planned, not implemented in v1:
 ## 15. Retention and security
 
 - Raw data is not secret, but respect the source's terms and attribution.
-- No credentials are currently required.
+- `nba_api` requires no API key for these endpoints.
+- GCS access uses a dedicated service account with Application Default Credentials
+  impersonation; no service-account keys are committed.
+- The Terraform-managed data bucket is private, uses uniform bucket-level access, blocks
+  public access, and has no data-object versioning.
+- Keep the latest canonical landing and raw objects; v1 does not retain historical
+  snapshots.
+- Retain failed-payload quarantine objects until the failure is investigated. Terraform
+  configures quarantine cleanup after 30 days by default.
 - Pin the `nba_api` version in `pyproject.toml`.
 - Record the installed version in raw metadata.
-- Keep the latest canonical landing and raw files; v1 does not retain historical
-  snapshots.
-- Retain failed-payload quarantine files until the failure is investigated.
 - Do not commit raw data, landing payloads, generated manifests, or quarantine files to
   the repository.
 
-`pipelines/data/` is already ignored in the repository `.gitignore`.
+`pipelines/data/` is ignored in the repository `.gitignore`.
 
 ---
 
@@ -614,8 +673,11 @@ The first vertical slice is implemented and was verified with a live run:
 - static players ingestion writes landing JSON and raw Parquet;
 - player game-log ingestion writes landing JSON and raw Parquet;
 - validation, atomic writes, retries, quarantine, and run manifests are implemented;
-- `2026-27` was ingested and inspected successfully;
-- historical backfills are supported through explicit season lists or inclusive ranges.
+- `2026-27` was ingested locally and inspected successfully;
+- historical backfills are supported through explicit season lists or inclusive ranges;
+- local and GCS storage backends share the same keys and semantics;
+- Terraform creates the private GCS data bucket, service account, IAM, APIs, and remote
+  state bucket.
 
 The next phase is DuckDB transformations and additional sources, not more raw ingestion
 plumbing.
@@ -630,7 +692,8 @@ plumbing.
 4. Ingest only player game-log rows in v1.
 5. Initial season: `2026-27`; historical backfills are supported through explicit lists
    or inclusive ranges.
-6. Raw storage is local only in v1; keep the same layout for later GCS support.
+6. Storage backend is configurable between local and GCS; both use the same logical
+   layout.
 7. Apply the critical checks in §9 as the minimum quality gate.
 8. No scheduling in v1.
 

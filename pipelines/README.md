@@ -15,6 +15,9 @@ Each successful entity writes:
 - source-shaped Parquet with ingestion metadata in `raw/`;
 - a run manifest in `manifests/`.
 
+Storage can be local (default) or Google Cloud Storage. The logical layout is the same in
+both modes.
+
 DuckDB transformations and BigQuery gold-layer publishing are not implemented yet.
 
 ## Design documents
@@ -88,6 +91,33 @@ pipelines/data/
 v1 does not keep historical snapshots. Failed landing payloads are preserved under
 `quarantine/`.
 
+## GCS storage
+
+Set the storage backend and bucket:
+
+```bash
+export PIPELINES_STORAGE_BACKEND=gcs
+export PIPELINES_GCS_BUCKET="your-data-bucket"
+export PIPELINES_GCS_PROJECT="your-gcp-project-id"
+export PIPELINES_GCS_PREFIX="dev"   # optional
+```
+
+The same commands then write to:
+
+```text
+gs://<bucket>/<prefix>/
+├── landing/nba_api/...
+├── raw/nba_api/...
+├── manifests/<run_id>.json
+└── quarantine/<run_id>/...
+```
+
+Authentication uses Application Default Credentials. The recommended setup is a dedicated
+service account with impersonated ADC; see
+[`infra/terraform/README.md`](../infra/terraform/README.md).
+
+Local and GCS modes share the same keys, manifests, validation, and overwrite semantics.
+
 ## Configuration
 
 Environment variables:
@@ -98,6 +128,10 @@ Environment variables:
 | `PIPELINES_LANDING_ROOT` | `pipelines/data/landing` |
 | `PIPELINES_MANIFEST_ROOT` | `pipelines/data/manifests` |
 | `PIPELINES_QUARANTINE_ROOT` | `pipelines/data/quarantine` |
+| `PIPELINES_STORAGE_BACKEND` | `local` |
+| `PIPELINES_GCS_BUCKET` | required when backend is `gcs` |
+| `PIPELINES_GCS_PREFIX` | empty |
+| `PIPELINES_GCS_PROJECT` | inferred from ADC |
 | `NBA_API_TIMEOUT_SECONDS` | `60` |
 | `NBA_API_MAX_RETRIES` | `3` |
 | `NBA_API_RETRY_BACKOFF_SECONDS` | `2.0` |
