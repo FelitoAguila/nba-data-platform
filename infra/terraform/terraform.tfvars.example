@@ -5,3 +5,15 @@ service_account_id          = "nba-pipelines-ingest"
 audit_service_account_id    = "nba-audits-reader"
 operator_principal          = "user:you@example.com"
 quarantine_retention_days   = 30
+alert_email                 = "you@example.com"
+
+# Initial infrastructure apply keeps schedules paused until the first CD image
+# deployment. Change to false and re-apply after the first successful CD run.
+scheduler_paused = true
+
+# Optional overrides
+# deployer_service_account_id = "nba-github-deployer"
+# scheduler_service_account_id = "nba-scheduler-invoker"
+# artifact_registry_repository_id = "nba-platform"
+# pipeline_image = "us-central1-docker.pkg.dev/PROJECT/nba-platform/pipeline:GIT_SHA"
+# audit_image = "us-central1-docker.pkg.dev/PROJECT/nba-platform/audit:GIT_SHA"
