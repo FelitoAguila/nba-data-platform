@@ -63,3 +63,15 @@ jobs:
       - name: Validate Terraform main
         working-directory: infra/terraform
         run: terraform init -backend=false && terraform validate
+
+      - name: Install audits dependencies
+        run: uv sync --project audits --locked
+
+      - name: Lint audits
+        run: uv run --project audits ruff check audits
+
+      - name: Check audits formatting
+        run: uv run --project audits ruff format --check audits
+
+      - name: Run audits tests
+        run: uv run --project audits pytest audits/tests

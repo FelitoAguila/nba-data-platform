@@ -1,0 +1,41 @@
+[project]
+name = "audits"
+version = "0.1.0"
+description = "Read-only data audits for the NBA Analytics platform"
+readme = "README.md"
+authors = [
+    { name = "Felix Manuel Aguila Alonso", email = "feloaguila@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "google-cloud-storage>=3.0",
+    "pandas>=3.1.0",
+    "pyarrow>=26.0.0",
+]
+
+[project.scripts]
+audits = "audits.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.17.4",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "audits"

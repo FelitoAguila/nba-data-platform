@@ -1,4 +1,4 @@
-.PHONY: dash-app test test-unit check lint format test-pipelines lint-pipelines terraform-check
+.PHONY: dash-app test test-unit check lint format test-pipelines lint-pipelines test-audits lint-audits audit-gcs audit-gcs-deep terraform-check
 
 # Run the Dash app
 dash-app:
@@ -39,3 +39,20 @@ terraform-check:
 	terraform fmt -check -recursive infra/terraform
 	cd infra/terraform/bootstrap && terraform init -backend=false && terraform validate
 	cd infra/terraform && terraform init -backend=false && terraform validate
+
+# Run audits tests; no network required
+test-audits:
+	uv run --project audits pytest audits/tests
+
+# Run audits lint and formatting checks
+lint-audits:
+	uv run --project audits ruff check audits
+	uv run --project audits ruff format --check audits
+
+# Run a quick GCS audit
+audit-gcs:
+	uv run --project audits audits gcs
+
+# Run a deep GCS audit
+audit-gcs-deep:
+	uv run --project audits audits gcs --deep

@@ -164,6 +164,11 @@ uv run --project pipelines ruff check pipelines
 uv run --project pipelines ruff format --check pipelines
 ```
 
+## Dataset audits
+
+Dataset verification is handled by the separate [`audits`](../audits/README.md) project.
+It reads the local or GCS output without importing pipeline code.
+
 ## Direction
 
 ```text

@@ -43,7 +43,8 @@ methods; query builders construct parameterized SQL; the client applies timeouts
 cache use, and byte limits. BigQuery is currently the analytical source of truth. The
 `pipelines` project now handles raw `nba_api` ingestion to local storage or Google Cloud
 Storage; future phases will add DuckDB transformations and curated BigQuery gold-layer
-tables. Terraform manages the GCS bucket, service account, IAM, APIs, and remote state.
+tables. Terraform manages the GCS bucket, pipeline and audit service accounts, IAM, APIs,
+and remote state. Dataset audits live in a separate `audits` project.
 
 ## Requirements
 
@@ -116,6 +117,14 @@ make lint
 make test-pipelines
 make lint-pipelines
 
+# Run audit tests and checks
+make test-audits
+make lint-audits
+
+# Run dataset audits
+make audit-gcs
+make audit-gcs-deep
+
 # Check Terraform formatting and validation
 make terraform-check
 
@@ -137,6 +146,7 @@ Use `--skip-summary` to run only the `SELECT 1` connectivity check.
 nba-platform/
 ├── dash_app/     # Dash web app and typed data layer
 ├── pipelines/    # Raw nba_api ingestion and future transformations
+├── audits/       # Read-only dataset audits
 ├── infra/        # Terraform-managed GCP infrastructure
 ├── notebooks/    # Local exploration (gitignored)
 ├── sample-data/  # Local schema/data samples (gitignored)
