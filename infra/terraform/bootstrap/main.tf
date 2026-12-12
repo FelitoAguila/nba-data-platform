@@ -1,7 +1,13 @@
 locals {
   required_services = [
-    "storage.googleapis.com",
+    "artifactregistry.googleapis.com",
+    "cloudscheduler.googleapis.com",
     "iam.googleapis.com",
+    "iamcredentials.googleapis.com",
+    "monitoring.googleapis.com",
+    "run.googleapis.com",
+    "storage.googleapis.com",
+    "sts.googleapis.com",
   ]
 }
 

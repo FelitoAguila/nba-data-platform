@@ -37,8 +37,8 @@ lint-pipelines:
 # Check Terraform formatting and configuration validity
 terraform-check:
 	terraform fmt -check -recursive infra/terraform
-	cd infra/terraform/bootstrap && terraform init -backend=false && terraform validate
-	cd infra/terraform && terraform init -backend=false && terraform validate
+	tmp=$$(mktemp -d); TF_DATA_DIR=$$tmp terraform -chdir=infra/terraform/bootstrap init -backend=false >/dev/null; TF_DATA_DIR=$$tmp terraform -chdir=infra/terraform/bootstrap validate; rm -rf $$tmp
+	tmp=$$(mktemp -d); TF_DATA_DIR=$$tmp terraform -chdir=infra/terraform init -backend=false >/dev/null; TF_DATA_DIR=$$tmp terraform -chdir=infra/terraform validate; rm -rf $$tmp
 
 # Run audits tests; no network required
 test-audits:

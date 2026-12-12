@@ -18,6 +18,18 @@ resource "google_service_account" "audit" {
   display_name = "NBA audits reader"
 }
 
+resource "google_service_account" "deployer" {
+  project      = var.project_id
+  account_id   = var.deployer_service_account_id
+  display_name = "NBA GitHub Actions deployer"
+}
+
+resource "google_service_account" "scheduler" {
+  project      = var.project_id
+  account_id   = var.scheduler_service_account_id
+  display_name = "NBA Cloud Scheduler invoker"
+}
+
 resource "google_storage_bucket" "data" {
   name                        = var.bucket_name
   location                    = var.region
@@ -30,6 +42,16 @@ resource "google_storage_bucket" "data" {
     condition {
       age            = var.quarantine_retention_days
       matches_prefix = ["quarantine/"]
+    }
+    action {
+      type = "Delete"
+    }
+  }
+
+  lifecycle_rule {
+    condition {
+      age            = var.manifest_retention_days
+      matches_prefix = ["manifests/"]
     }
     action {
       type = "Delete"
@@ -72,4 +94,16 @@ resource "google_service_account_iam_member" "operator_audit_token_creator" {
   service_account_id = google_service_account.audit.name
   role               = "roles/iam.serviceAccountTokenCreator"
   member             = var.operator_principal
+}
+
+resource "google_service_account_iam_member" "deployer_act_as_ingest" {
+  service_account_id = google_service_account.ingest.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.deployer.email}"
+}
+
+resource "google_service_account_iam_member" "deployer_act_as_audit" {
+  service_account_id = google_service_account.audit.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.deployer.email}"
 }
