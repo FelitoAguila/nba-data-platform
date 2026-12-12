@@ -553,6 +553,9 @@ uv run --project pipelines pipelines ingest players
 # One season
 uv run --project pipelines pipelines ingest game-logs --season 2026-27
 
+# Current NBA season
+uv run --project pipelines pipelines ingest all --season current
+
 # Several seasons
 uv run --project pipelines pipelines ingest game-logs \
   --seasons 2024-25 2025-26 2026-27
@@ -566,8 +569,10 @@ uv run --project pipelines pipelines ingest all --season 2026-27
 ```
 
 Use exactly one season selector per run. Range bounds are inclusive and must be used
-together. The exact command names can evolve, but the behavior should remain explicit
-and idempotent.
+together. `--season current` computes the most recent NBA season label.
+
+Automated runtime is a Cloud Run Job invoked by Cloud Scheduler and updated by GitHub
+Actions CD. See [`infra/terraform/README.md`](../../infra/terraform/README.md).
 
 ---
 

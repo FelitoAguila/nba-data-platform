@@ -42,6 +42,9 @@ uv run --project pipelines pipelines ingest players
 # One season
 uv run --project pipelines pipelines ingest game-logs --season 2026-27
 
+# Current NBA season, computed from today's date
+uv run --project pipelines pipelines ingest all --season current
+
 # Several seasons
 uv run --project pipelines pipelines ingest game-logs \
   --seasons 2025-26 2026-27
@@ -99,7 +102,7 @@ Set the storage backend and bucket:
 export PIPELINES_STORAGE_BACKEND=gcs
 export PIPELINES_GCS_BUCKET="your-data-bucket"
 export PIPELINES_GCS_PROJECT="your-gcp-project-id"
-export PIPELINES_GCS_PREFIX="dev"   # optional
+export PIPELINES_GCS_PREFIX=""   # keep empty; Terraform lifecycle matches quarantine/
 ```
 
 The same commands then write to:
@@ -117,6 +120,34 @@ service account with impersonated ADC; see
 [`infra/terraform/README.md`](../infra/terraform/README.md).
 
 Local and GCS modes share the same keys, manifests, validation, and overwrite semantics.
+
+## Container image
+
+The pipeline image is defined in [`Dockerfile`](Dockerfile).
+
+Build locally:
+
+```bash
+docker build -t nba-pipelines:local pipelines
+```
+
+Default command:
+
+```text
+pipelines ingest all --season current
+```
+
+The image runs as a non-root user and installs only runtime dependencies from
+`uv.lock`.
+
+## Cloud Run runtime
+
+Automated ingestion runs as a Cloud Run Job created by Terraform and invoked by Cloud
+Scheduler at `11:00 UTC` daily.
+
+GitHub Actions builds and pushes image updates; Terraform manages the jobs, scheduler,
+IAM, and alerts. See
+[`infra/terraform/README.md`](../infra/terraform/README.md) for deployment.
 
 ## Configuration
 

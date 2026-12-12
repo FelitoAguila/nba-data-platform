@@ -1,0 +1,110 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      ARTIFACT_REPOSITORY: ${{ vars.ARTIFACT_REGISTRY_REPOSITORY }}
+      PIPELINE_JOB: ${{ vars.PIPELINE_JOB_NAME }}
+      AUDIT_JOB: ${{ vars.AUDIT_JOB_NAME }}
+      WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      DEPLOYER_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+      IMAGE_TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Validate required configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in PROJECT_ID REGION ARTIFACT_REPOSITORY PIPELINE_JOB AUDIT_JOB \
+            WORKLOAD_IDENTITY_PROVIDER DEPLOYER_SERVICE_ACCOUNT; do
+            value="${!name}"
+            if [[ -z "$value" ]]; then
+              echo "::error::$name is not configured"
+              exit 1
+            fi
+          done
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ env.DEPLOYER_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+
+      - name: Build and push pipeline image
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="${REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPOSITORY}/pipelines:${IMAGE_TAG}"
+          docker build --platform linux/amd64 -t "$image" pipelines
+          docker push "$image"
+          echo "PIPELINE_IMAGE=$image" >> "$GITHUB_ENV"
+
+      - name: Build and push audit image
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="${REGION}-docker.pkg.dev/${PROJECT_ID}/${ARTIFACT_REPOSITORY}/audits:${IMAGE_TAG}"
+          docker build --platform linux/amd64 -t "$image" audits
+          docker push "$image"
+          echo "AUDIT_IMAGE=$image" >> "$GITHUB_ENV"
+
+      - name: Update Cloud Run jobs
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcloud run jobs update "$PIPELINE_JOB" \
+            --region "$REGION" \
+            --image "$PIPELINE_IMAGE" \
+            --quiet
+          gcloud run jobs update "$AUDIT_JOB" \
+            --region "$REGION" \
+            --image "$AUDIT_IMAGE" \
+            --quiet
+
+      - name: Publish deployment summary
+        shell: bash
+        run: |
+          {
+            echo "### Cloud Run images deployed"
+            echo
+            echo "- Pipeline: \`$PIPELINE_IMAGE\`"
+            echo "- Audit: \`$AUDIT_IMAGE\`"
+            echo "- Jobs: \`$PIPELINE_JOB\`, \`$AUDIT_JOB\`"
+          } >> "$GITHUB_STEP_SUMMARY"
