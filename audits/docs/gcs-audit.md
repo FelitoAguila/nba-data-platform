@@ -25,6 +25,23 @@ gs://<bucket>/<optional-prefix>/
     └── <run_id>/...
 ```
 
+## Container and scheduled runtime
+
+The audit image is built from [`../Dockerfile`](../Dockerfile) and defaults to:
+
+```text
+audits gcs
+```
+
+Terraform creates:
+
+- Cloud Run Job `nba-audits-quick`;
+- Cloud Scheduler job at `12:00 UTC`;
+- read-only runtime identity `nba-audits-reader`.
+
+The scheduled job runs quick mode. Deep audits remain manual until a separate deep
+schedule is approved. See [`infra/terraform/README.md`](../../infra/terraform/README.md).
+
 ## Quick mode
 
 Quick mode does not download Parquet files. It checks:

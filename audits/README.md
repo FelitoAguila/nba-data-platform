@@ -122,6 +122,36 @@ Default season range:
 1983-84 through the current NBA season
 ```
 
+## Container image
+
+The audit image is defined in [`Dockerfile`](Dockerfile).
+
+Build locally:
+
+```bash
+docker build -t nba-audits:local audits
+```
+
+Default command:
+
+```text
+audits gcs
+```
+
+The image runs as a non-root user and installs only runtime dependencies from
+`uv.lock`.
+
+## Scheduled runtime
+
+Terraform creates a Cloud Run Job named `nba-audits-quick` using the read-only audit
+service account. Cloud Scheduler invokes it daily at `12:00 UTC` after ingestion.
+
+The scheduled job runs quick mode. Deep audits can be run manually or added as a
+separate schedule later.
+
+See [`infra/terraform/README.md`](../infra/terraform/README.md) for deployment and
+identity setup.
+
 ## Exit codes
 
 - `0`: pass; warnings are allowed by default

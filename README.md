@@ -46,6 +46,30 @@ Storage; future phases will add DuckDB transformations and curated BigQuery gold
 tables. Terraform manages the GCS bucket, pipeline and audit service accounts, IAM, APIs,
 and remote state. Dataset audits live in a separate `audits` project.
 
+Data platform flow:
+
+```text
+nba_api
+    ↓
+pipelines (Cloud Run Job)
+    ↓
+GCS landing/raw/manifests
+    ↓
+audits (read-only Cloud Run Job)
+```
+
+Deployment flow:
+
+```text
+GitHub Actions CD
+    ↓
+Artifact Registry
+    ↓
+Cloud Run Jobs
+    ↑
+Cloud Scheduler
+```
+
 ## Requirements
 
 - Python >= 3.12
@@ -53,6 +77,8 @@ and remote state. Dataset audits live in a separate `audits` project.
 - A Google Cloud project with BigQuery access
 - Terraform >= 1.9 and the Google Cloud SDK for GCS infrastructure (optional for local
   pipeline development)
+- Docker for building/running pipeline and audit images (optional for local pipeline
+  development)
 
 ## Quickstart
 
@@ -86,6 +112,18 @@ The service account needs:
 - `roles/bigquery.dataViewer` on the relevant datasets
 
 Never commit `.env`, credentials, or service-account JSON files.
+
+## Data pipeline deployment
+
+The raw ingestion and audit workloads run as Terraform-managed Cloud Run Jobs:
+
+- ingestion daily at `11:00 UTC`;
+- quick audit daily at `12:00 UTC`;
+- GitHub Actions builds images, pushes them to Artifact Registry, and updates the jobs;
+- Cloud Scheduler invokes the jobs through the Cloud Run Jobs Admin API.
+
+Full setup, bootstrap order, GitHub variables, alerts, and troubleshooting are documented
+in [`infra/terraform/README.md`](infra/terraform/README.md).
 
 ## Tests
 
@@ -144,6 +182,7 @@ Use `--skip-summary` to run only the `SELECT 1` connectivity check.
 
 ```text
 nba-platform/
+├── .github/      # CI and CD workflows
 ├── dash_app/     # Dash web app and typed data layer
 ├── pipelines/    # Raw nba_api ingestion and future transformations
 ├── audits/       # Read-only dataset audits
