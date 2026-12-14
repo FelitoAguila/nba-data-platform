@@ -29,6 +29,11 @@ resource "google_monitoring_alert_policy" "job_failure" {
       threshold_value = 0
       duration        = "0s"
 
+      aggregations {
+        alignment_period   = "60s"
+        per_series_aligner = "ALIGN_DELTA"
+      }
+
       trigger {
         count = 1
       }

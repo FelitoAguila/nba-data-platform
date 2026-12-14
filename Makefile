@@ -1,4 +1,4 @@
-.PHONY: dash-app test test-unit check lint format test-pipelines lint-pipelines test-audits lint-audits audit-gcs audit-gcs-deep terraform-check
+.PHONY: dash-app test test-unit check lint format test-pipelines lint-pipelines test-audits lint-audits audit-gcs audit-gcs-deep terraform-check sync-github-vars
 
 # Run the Dash app
 dash-app:
@@ -56,3 +56,7 @@ audit-gcs:
 # Run a deep GCS audit
 audit-gcs-deep:
 	uv run --project audits audits gcs --deep
+
+# Sync GitHub Actions repository variables from Terraform outputs
+sync-github-vars:
+	infra/terraform/scripts/sync-github-variables.sh

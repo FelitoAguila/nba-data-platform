@@ -122,6 +122,12 @@ The raw ingestion and audit workloads run as Terraform-managed Cloud Run Jobs:
 - GitHub Actions builds images, pushes them to Artifact Registry, and updates the jobs;
 - Cloud Scheduler invokes the jobs through the Cloud Run Jobs Admin API.
 
+After Terraform apply, sync the GitHub Actions variables from Terraform outputs with:
+
+```bash
+make sync-github-vars
+```
+
 Full setup, bootstrap order, GitHub variables, alerts, and troubleshooting are documented
 in [`infra/terraform/README.md`](infra/terraform/README.md).
 

@@ -188,7 +188,37 @@ Set these GitHub Actions repository variables:
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `workload_identity_provider` |
 | `GCP_DEPLOYER_SERVICE_ACCOUNT` | `deployer_service_account_email` |
 
-With GitHub CLI:
+### Sync variables with the repository script
+
+The normal path is the checked-in script:
+
+```bash
+make sync-github-vars
+```
+
+Review without changing GitHub first:
+
+```bash
+infra/terraform/scripts/sync-github-variables.sh --dry-run
+```
+
+The script:
+
+- reads values from `terraform output`;
+- targets the repository from the `github_repository` Terraform output;
+- creates or updates all seven GitHub repository variables;
+- verifies the result with `gh variable list`.
+
+Prerequisites:
+
+- Terraform state is readable with your user ADC;
+- `gh` is installed and authenticated (`gh auth login`);
+- Terraform outputs include `project_id`, `region`, and `github_repository`.
+
+If those outputs were added after an earlier apply, run `terraform apply` once to record
+them before using the script.
+
+### Manual fallback
 
 ```bash
 gh variable set GCP_PROJECT_ID --body "your-gcp-project-id"
@@ -327,7 +357,8 @@ The alert fires when:
 run.googleapis.com/job/completed_execution_count{result="failed"}
 ```
 
-is greater than zero.
+is greater than zero. Because this metric is DELTA, the threshold condition aligns it
+with `ALIGN_DELTA` over a 60-second window.
 
 After Terraform creates the channel, verify the email address from the Cloud Monitoring
 verification email. Until verified, alert delivery may not work.
@@ -468,6 +499,14 @@ make terraform-check
 ```
 
 The Make target initializes each configuration with a temporary `TF_DATA_DIR`.
+
+### `sync-github-variables.sh` fails
+
+- `could not read Terraform output`: ADC is not your user account, or Terraform was not
+  applied after the new outputs were added.
+- `gh is not authenticated`: run `gh auth login`.
+- Unknown repository: check the `github_repository` Terraform output matches the target
+  GitHub repository.
 
 ### CD workflow cannot authenticate
 
