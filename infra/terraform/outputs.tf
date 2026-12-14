@@ -87,3 +87,18 @@ output "audit_image_repository" {
   description = "Artifact Registry image path prefix for the audit image."
   value       = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.images.repository_id}/audits"
 }
+
+output "project_id" {
+  description = "GCP project ID."
+  value       = var.project_id
+}
+
+output "region" {
+  description = "GCP region."
+  value       = var.region
+}
+
+output "github_repository" {
+  description = "GitHub repository allowed to deploy through Workload Identity Federation."
+  value       = var.github_repository
+}
